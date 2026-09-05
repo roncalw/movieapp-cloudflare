@@ -1,15 +1,21 @@
 import { env as testEnv, fetchMock } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import legacyMigration from '../migrations/0029_add_streaming_link_resolver.sql?raw';
-import routeMigration from '../migrations/0030_add_subscription_route_links.sql?raw';
-const migration = legacyMigration + '\n' + routeMigration;
 import { handleFetch } from '../src/httpRouting/httpRoutes';
 import { parseStreamingLinkRequest } from '../src/httpRouting/streamingLink';
 import { netflixAdapter, netflixIdFromWikidata, streamingCandidates } from '../src/streaming/providerAdapters';
 import { reserveStreamingRequest, resolveStreamingLink } from '../src/streaming/streamingLinkResolver';
 import type { Env } from '../src/shared/types';
+import {
+	resetStreamingDatabase,
+	seedProviderRoute,
+} from './streamingTestHelpers';
 
-const request = { tmdbId: 492188, providerId: 8, region: 'US' };
+const request = {
+	tmdbId: 492188,
+	providerId: 8,
+	region: 'US',
+	monetizationType: 'flatrate' as const,
+};
 const env = { DB: testEnv.DB, TMDB_API_KEY: 'test-tmdb-key', STREAMING_AVAILABILITY_API_KEY: 'test-streaming-key' } as Env;
 const claim = (value: string, rank = 'normal') => ({ rank, mainsnak: { snaktype: 'value', datavalue: { value } } });
 const wiki = (ids = ['80223779']) => ({
@@ -41,23 +47,13 @@ function backupCalls(fetchSpy: ReturnType<typeof mockUpstreams>) {
 }
 
 beforeEach(async () => {
-	// Execute the actual migration in the test runner's isolated D1 database.
-	// Production bindings are never contacted by these tests.
-	await testEnv.DB.batch(
-		[
-			'movie_streaming_route_links',
-			'movie_streaming_links',
-			'streaming_link_candidates',
-			'streaming_link_lookups',
-			'streaming_api_budget',
-		].map((table) => testEnv.DB.prepare(`DROP TABLE IF EXISTS ${table}`))
-	);
-	const sql = migration
-		.replace(/^--.*$/gm, '')
-		.split(';')
-		.map((value) => value.trim())
-		.filter(Boolean);
-	await testEnv.DB.batch(sql.map((statement) => testEnv.DB.prepare(statement)));
+	await resetStreamingDatabase();
+	await seedProviderRoute({
+		providerId: 8,
+		providerName: 'Netflix',
+		playbackPlatform: 'netflix',
+		officialHomepageUrl: 'https://www.netflix.com/',
+	});
 });
 
 afterEach(() => vi.restoreAllMocks());
@@ -154,7 +150,13 @@ describe('resolver order and persistent D1 behavior', () => {
 		expect(String(backupCalls(fetchSpy)[0][0])).toBe('https://api.movieofthenight.com/v4/shows/movie/492188');
 		expect(backupCalls(fetchSpy)[0][1]?.headers).toMatchObject({ 'X-API-Key': 'test-streaming-key' });
 		expect(await testEnv.DB.prepare('SELECT COUNT(*) AS count FROM streaming_link_candidates').first('count')).toBe(3);
-		expect(await testEnv.DB.prepare('SELECT COUNT(*) AS count FROM movie_streaming_route_links').first('count')).toBe(4);
+		expect(await testEnv.DB.prepare('SELECT COUNT(*) AS count FROM movie_streaming_offer_links').first('count')).toBe(1);
+		await seedProviderRoute({
+			providerId: 1796,
+			providerName: 'Netflix',
+			playbackPlatform: 'netflix',
+			region: 'CA',
+		});
 		fetchSpy.mockClear();
 		expect(await resolveStreamingLink(env, { ...request, region: 'CA', providerId: 1796 })).toMatchObject({
 			resolved: true,
@@ -163,6 +165,7 @@ describe('resolver order and persistent D1 behavior', () => {
 			providerId: 1796,
 		});
 		expect(fetchSpy).not.toHaveBeenCalled();
+		expect(await testEnv.DB.prepare('SELECT COUNT(*) AS count FROM movie_streaming_offer_links').first('count')).toBe(2);
 	});
 
 	it('skips Wikidata when TMDB supplies no Wikidata ID', async () => {
@@ -177,10 +180,14 @@ describe('resolver order and persistent D1 behavior', () => {
 		expect(backupCalls(fetchSpy)).toHaveLength(1);
 	});
 
-	it('remembers a Netflix miss even if another provider was found', async () => {
+	it('remembers an exact Netflix miss and returns its homepage without another API request', async () => {
 		const fetchSpy = mockUpstreams({ noWiki: true, backupBody: backup([option('hulu', 'https://www.hulu.com/movie/example')]) });
 		for (let attempt = 0; attempt < 3; attempt++)
-			expect(await resolveStreamingLink(env, request)).toMatchObject({ resolved: false, reason: 'no_match' });
+			expect(await resolveStreamingLink(env, request)).toMatchObject({
+				resolved: true,
+				destinationType: 'provider_homepage',
+				fallbackReason: 'no_match',
+			});
 		expect(backupCalls(fetchSpy)).toHaveLength(1);
 	});
 
@@ -195,7 +202,11 @@ describe('resolver order and persistent D1 behavior', () => {
 				},
 			},
 		});
-		expect(await resolveStreamingLink(env, request)).toMatchObject({ resolved: false, reason: 'no_match' });
+		expect(await resolveStreamingLink(env, request)).toMatchObject({
+			resolved: true,
+			destinationType: 'provider_homepage',
+			fallbackReason: 'no_match',
+		});
 	});
 
 	it('does not call upstream for an unconfigured provider', async () => {
@@ -210,22 +221,27 @@ describe('resolver order and persistent D1 behavior', () => {
 	it('fails safely without a backup key while preserving the Wikidata path', async () => {
 		mockUpstreams({ noWiki: true });
 		expect(await resolveStreamingLink({ ...env, STREAMING_AVAILABILITY_API_KEY: undefined }, request)).toMatchObject({
-			resolved: false,
-			reason: 'temporarily_unavailable',
+			resolved: true,
+			destinationType: 'provider_homepage',
+			fallbackReason: 'temporarily_unavailable',
 		});
 	});
 
 	it.each([404, 500, 429])('does not repeat a backup HTTP %s on the next tap', async (status) => {
 		const fetchSpy = mockUpstreams({ noWiki: true, backupStatus: status });
-		expect(await resolveStreamingLink(env, request)).toMatchObject({ resolved: false });
-		expect(await resolveStreamingLink(env, request)).toMatchObject({ resolved: false });
+		expect(await resolveStreamingLink(env, request)).toMatchObject({ resolved: true, destinationType: 'provider_homepage' });
+		expect(await resolveStreamingLink(env, request)).toMatchObject({ resolved: true, destinationType: 'provider_homepage' });
 		expect(backupCalls(fetchSpy)).toHaveLength(1);
 	});
 
 	it('rejects mismatched backup identity without saving links', async () => {
 		mockUpstreams({ noWiki: true, backupBody: { ...backup(), tmdbId: 'movie/123' } });
-		expect(await resolveStreamingLink(env, request)).toMatchObject({ resolved: false, reason: 'temporarily_unavailable' });
-		expect(await testEnv.DB.prepare('SELECT COUNT(*) AS count FROM movie_streaming_route_links').first('count')).toBe(0);
+		expect(await resolveStreamingLink(env, request)).toMatchObject({
+			resolved: true,
+			destinationType: 'provider_homepage',
+			fallbackReason: 'temporarily_unavailable',
+		});
+		expect(await testEnv.DB.prepare('SELECT COUNT(*) AS count FROM movie_streaming_offer_links').first('count')).toBe(0);
 	});
 
 	it('allows only one simultaneous backup request across independent resolver calls', async () => {
@@ -255,8 +271,9 @@ describe('resolver order and persistent D1 behavior', () => {
 	it('blocks the backup before spending any request when its budget is disabled', async () => {
 		const fetchSpy = mockUpstreams({ noWiki: true });
 		expect(await resolveStreamingLink({ ...env, STREAMING_AVAILABILITY_MONTHLY_LIMIT: '0' }, request)).toMatchObject({
-			resolved: false,
-			reason: 'quota_exhausted',
+			resolved: true,
+			destinationType: 'provider_homepage',
+			fallbackReason: 'quota_exhausted',
 		});
 		expect(backupCalls(fetchSpy)).toHaveLength(0);
 	});
@@ -299,7 +316,11 @@ describe('HTTP contract', () => {
 				.get('https://api.movieofthenight.com')
 				.intercept({ path: '/v4/shows/movie/492188' })
 				.reply(302, '', { headers: { location: 'https://other.example/collect' } });
-			expect(await resolveStreamingLink(env, request)).toMatchObject({ resolved: false, reason: 'temporarily_unavailable' });
+			expect(await resolveStreamingLink(env, request)).toMatchObject({
+				resolved: true,
+				destinationType: 'provider_homepage',
+				fallbackReason: 'temporarily_unavailable',
+			});
 			fetchMock.assertNoPendingInterceptors();
 		} finally {
 			fetchMock.deactivate();

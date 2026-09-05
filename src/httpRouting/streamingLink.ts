@@ -4,12 +4,20 @@ import { resolveStreamingLink, type StreamingLinkRequest } from '../streaming/st
 export class StreamingLinkValidationError extends Error {}
 
 export function parseStreamingLinkRequest(url: URL): StreamingLinkRequest {
-	const allowed = ['tmdbId', 'providerId', 'region'];
+	const required = ['tmdbId', 'providerId', 'region'];
+	const allowed = [...required, 'monetizationType'];
 	for (const name of url.searchParams.keys()) {
-		if (!allowed.includes(name)) throw new StreamingLinkValidationError('Only tmdbId, providerId, and region are supported.');
+		if (!allowed.includes(name)) {
+			throw new StreamingLinkValidationError(
+				'Only tmdbId, providerId, region, and monetizationType are supported.',
+			);
+		}
 	}
-	for (const name of allowed) {
+	for (const name of required) {
 		if (url.searchParams.getAll(name).length !== 1) throw new StreamingLinkValidationError(`${name} must be provided exactly once.`);
+	}
+	if (url.searchParams.getAll('monetizationType').length > 1) {
+		throw new StreamingLinkValidationError('monetizationType may be provided only once.');
 	}
 	function positiveId(name: string) {
 		const raw = url.searchParams.get(name)!;
@@ -21,7 +29,16 @@ export function parseStreamingLinkRequest(url: URL): StreamingLinkRequest {
 	}
 	const region = url.searchParams.get('region')!.toUpperCase();
 	if (!/^[A-Z]{2}$/.test(region)) throw new StreamingLinkValidationError('region must be a two-letter country code.');
-	return { tmdbId: positiveId('tmdbId'), providerId: positiveId('providerId'), region };
+	const monetizationType = url.searchParams.get('monetizationType') ?? 'flatrate';
+	if (!['flatrate', 'ads', 'free', 'rent', 'buy'].includes(monetizationType)) {
+		throw new StreamingLinkValidationError('monetizationType is not recognized.');
+	}
+	return {
+		tmdbId: positiveId('tmdbId'),
+		providerId: positiveId('providerId'),
+		region,
+		monetizationType: monetizationType as StreamingLinkRequest['monetizationType'],
+	};
 }
 
 export async function getStreamingLinkResponse(url: URL, env: Env): Promise<Response> {

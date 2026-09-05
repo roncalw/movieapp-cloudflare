@@ -42,6 +42,10 @@ import {
 } from './personFamily';
 import { getPrivacyPolicyResponse } from './privacyPolicy';
 import { getStreamingLinkResponse } from './streamingLink';
+import {
+	getStreamingProvidersResponse,
+	updateStreamingProviderResponse,
+} from './streamingProviders';
 import { rebuildMovieListItems } from '../imports/movieListBuild';
 import { enqueueTmdbEnrichmentJob, TMDB_ENRICH_TMDB_CONCURRENCY } from '../imports/tmdbEnrichment';
 import { enqueueTmdbNewMovieDetailsJob } from '../imports/tmdbNewMovieDetails';
@@ -92,6 +96,7 @@ const MANUAL_MUTATION_PATHS = new Set([
 	'/admin/import/movie-list/current-count-snapshot',
 	'/admin/import/weekly-validation-manual',
 	'/admin/notifications/email-test-manual',
+	'/admin/streaming-providers',
 ]);
 
 const PUBLIC_POST_PATHS = new Set([MOVIE_CARD_DATA_BATCH_PATH]);
@@ -177,6 +182,20 @@ export async function handleFetch(request: Request, env: Env, ctx?: ExecutionCon
 
 	if (url.pathname === '/streaming-link') {
 		return getStreamingLinkResponse(url, env);
+	}
+
+	if (url.pathname === '/streaming-providers') {
+		return getStreamingProvidersResponse(url, env);
+	}
+
+	if (url.pathname === '/admin/streaming-providers') {
+		if (url.search !== '') {
+			return Response.json(
+				{ error: 'Provider updates do not accept query parameters.' },
+				{ status: 400 },
+			);
+		}
+		return updateStreamingProviderResponse(request, env);
 	}
 
 	if (url.pathname === '/movies/search') {

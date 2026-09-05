@@ -483,13 +483,9 @@ describe('MovieApp Worker', () => {
 
 	it('matches any selected genre instead of requiring every selected genre', async () => {
 		const mock = createMockEnv([]);
-		const request = new IncomingRequest(
-			'http://example.com/movies/search?genreIds=28,12,18&pageSize=20',
-		);
+		const request = new IncomingRequest('http://example.com/movies/search?genreIds=28,12,18&pageSize=20');
 		const response = await worker.fetch(request, mock.env);
-		const searchCall = mock
-			.getPreparedCalls()
-			.find(({ sql }) => sql.includes('FROM movie_list_items AS movie'));
+		const searchCall = mock.getPreparedCalls().find(({ sql }) => sql.includes('FROM movie_list_items AS movie'));
 
 		expect(response.status).toBe(200);
 		expect(searchCall?.sql).toContain('genre.genre_id IN (?, ?, ?)');
@@ -909,6 +905,66 @@ describe('MovieApp Worker', () => {
 		expect(mock.getPreparedSql()).not.toContain('provider.provider_id IN');
 		expect(mock.getPreparedSql()).toContain('1 AS available_with_subscription');
 		expect(mock.getPreparedSql()).not.toContain('movie_watch_providers AS subscription_provider');
+	});
+
+	it('matches direct playback platforms outside the twelve named Advanced Search services', async () => {
+		const mock = createMockEnv([]);
+		const request = new IncomingRequest('http://example.com/movies/search?pageSize=20&datePreset=last5years&providerGroups=other_direct');
+		const response = await worker.fetch(request, mock.env);
+		const sql = mock.getPreparedSql();
+
+		expect(response.status).toBe(200);
+		expect(sql).toContain('FROM movie_watch_providers AS provider');
+		expect(sql).toContain('FROM tmdb_watch_provider_lookup AS provider_route');
+		expect(sql).toContain("provider_route.subscription_category = 'direct'");
+		expect(sql).toContain('FROM tmdb_watch_provider_lookup AS featured_provider_route');
+		expect(sql).toContain('featured_provider_route.provider_id IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+		expect(sql).toContain('featured_provider_route.playback_platform = provider_route.playback_platform');
+		expect(sql).toContain('1 AS available_with_subscription');
+		expect(mock.getPreparedBindings()).toEqual(expect.arrayContaining([8, 15, 9, 1899, 192, 337, 350, 387, 526, 531, 43, 34]));
+	});
+
+	it('treats every direct plan on a selected service as the same named streamer', async () => {
+		const mock = createMockEnv([]);
+		const request = new IncomingRequest('http://example.com/movies/search?pageSize=20&datePreset=last5years&providerIds=387');
+		const response = await worker.fetch(request, mock.env);
+		const sql = mock.getPreparedSql();
+
+		expect(response.status).toBe(200);
+		expect(sql).toContain('provider.provider_id IN (?)');
+		expect(sql).toContain('FROM tmdb_watch_provider_lookup AS selected_provider_route');
+		expect(sql).toContain("selected_provider_route.subscription_category = 'direct'");
+		expect(sql).toContain('provider_route.playback_platform IN (');
+		expect(sql).toContain('selected_provider_route.playback_platform');
+		expect(mock.getPreparedBindings().filter((binding) => binding === 387)).toHaveLength(2);
+	});
+
+	it('matches a named provider or Other when both are selected', async () => {
+		const mock = createMockEnv([]);
+		const request = new IncomingRequest(
+			'http://example.com/movies/search?pageSize=20&datePreset=last5years&providerIds=8&providerGroups=other_direct',
+		);
+		const response = await worker.fetch(request, mock.env);
+		const sql = mock.getPreparedSql();
+
+		expect(response.status).toBe(200);
+		expect(sql).toContain('provider.provider_id IN (?)');
+		expect(sql).toContain('\n\t\t\t       OR (');
+		expect(sql).toContain("provider_route.subscription_category = 'direct'");
+		expect(mock.getPreparedBindings().filter((binding) => binding === 8)).toHaveLength(3);
+	});
+
+	it('rejects unknown provider groups', async () => {
+		const mock = createMockEnv([]);
+		const response = await worker.fetch(
+			new IncomingRequest('http://example.com/movies/search?pageSize=20&providerGroups=channels'),
+			mock.env,
+		);
+
+		expect(response.status).toBe(400);
+		expect(await response.json()).toEqual({
+			error: 'providerGroups must be other_direct.',
+		});
 	});
 
 	it('does not allow the internal ads marker to be selected as a streamer', async () => {

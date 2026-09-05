@@ -7,7 +7,10 @@ import {
 	type ProviderAdapter,
 	type ProviderDestination,
 } from './providerCatalog';
-import type { SubscriptionRoute } from './subscriptionRoutes';
+import type {
+	SubscriptionRoute,
+	WatchMonetizationType,
+} from './subscriptionRoutes';
 export { safeHttpsUrl } from './providerCatalog';
 
 /**
@@ -17,7 +20,6 @@ export { safeHttpsUrl } from './providerCatalog';
  */
 export const netflixAdapter = {
 	provider: 'netflix' as const,
-	tmdbProviderIds: [8, 1796] as readonly number[],
 	wikidataProperty: 'P1874',
 	parseId(value: unknown): string | null {
 		return typeof value === 'string' && /^[1-9]\d{5,7}$/.test(value) ? value : null;
@@ -147,15 +149,22 @@ export function destinationFromCandidates(
 	candidates: StreamingCandidate[],
 	adapter: ProviderAdapter,
 	region: string,
-	route?: SubscriptionRoute
+	route?: SubscriptionRoute,
+	monetizationType: WatchMonetizationType = 'flatrate',
 ): ProviderDestination | null {
+	const expectedOptionType =
+		monetizationType === 'flatrate'
+			? 'subscription'
+			: monetizationType === 'ads' || monetizationType === 'free'
+				? 'free'
+				: monetizationType;
 	const options = candidates.filter(
 		(candidate) =>
 			candidate.provider === adapter.service &&
 			candidate.region === region &&
 			(route && route.subscriptionCategory !== 'direct'
 				? candidate.optionType === 'addon' && route.addonIds.includes(candidate.addonId)
-				: candidate.optionType === 'subscription' && !candidate.addonId)
+				: candidate.optionType === expectedOptionType && !candidate.addonId)
 	);
 	const destinations = options
 		.map((candidate) =>

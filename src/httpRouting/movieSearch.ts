@@ -50,9 +50,19 @@ const MOVIE_SEARCH_STALE_SECONDS = 60 * 60 * 24;
 const MOVIE_SEARCH_CACHE_GENERATION_PARAM = '__movieListBuild';
 const MOVIE_SEARCH_PROVIDER_GENERATION_PARAM = '__providerApply';
 const MOVIE_SEARCH_RESPONSE_VERSION_PARAM = '__responseVersion';
-const MOVIE_SEARCH_RESPONSE_VERSION = 'subscription-or-ads-availability-v2';
+const MOVIE_SEARCH_RESPONSE_VERSION = 'playback-platform-families-v4';
 const MOVIE_SEARCH_GENRE_MATCH_PARAM = '__genreMatch';
 const MOVIE_SEARCH_GENRE_MATCH_VERSION = 'any-v1';
+const OTHER_DIRECT_PROVIDER_GROUP = 'other_direct';
+
+/*
+	These are the representative provider IDs for the twelve named Advanced
+	Search tiles. The query reads their playback platforms from the existing D1
+	provider catalog. A named tile includes every direct provider on those
+	platforms, while Other includes direct providers on all remaining platforms.
+	Channel routes stay separate because they are not classified as direct.
+*/
+const ADVANCED_SEARCH_FEATURED_PROVIDER_IDS = [8, 15, 9, 1899, 192, 337, 350, 387, 526, 531, 43, 34] as const;
 
 type MovieSearchCacheGenerationRow = {
 	movie_list_job_run_id: string | null;
@@ -392,6 +402,16 @@ function parseWatchMonetizationTypesParam(value: string | null) {
 	return monetizationTypes;
 }
 
+function parseProviderGroupsParam(value: string | null) {
+	const providerGroups = parseStringListParam(value);
+
+	if (providerGroups.some((providerGroup) => providerGroup !== OTHER_DIRECT_PROVIDER_GROUP)) {
+		throw new RequestValidationError('providerGroups must be other_direct.');
+	}
+
+	return providerGroups;
+}
+
 function encodeMovieSearchCursor(
 	item: {
 		tmdb_id: number;
@@ -458,6 +478,7 @@ async function searchMovieListItems(env: Env, url: URL) {
 	if (providerIds.some((providerId) => providerId <= 0)) {
 		throw new RequestValidationError('providerIds must contain positive TMDb provider IDs.');
 	}
+	const providerGroups = parseProviderGroupsParam(url.searchParams.get('providerGroups'));
 	const watchMonetizationTypes = parseWatchMonetizationTypesParam(url.searchParams.get('watchMonetizationTypes'));
 	const certifications = parseStringListParam(url.searchParams.get('certifications'));
 	const originalLanguages = parseOriginalLanguagesParam(url.searchParams.get('originalLanguages'));
@@ -477,8 +498,8 @@ async function searchMovieListItems(env: Env, url: URL) {
 		throw new RequestValidationError('beginDate must be less than or equal to endDate.');
 	}
 
-	if (providerIds.length > 0 && watchMonetizationTypes.length > 0) {
-		throw new RequestValidationError('providerIds cannot be combined with watchMonetizationTypes.');
+	if ((providerIds.length > 0 || providerGroups.length > 0) && watchMonetizationTypes.length > 0) {
+		throw new RequestValidationError('providerIds and providerGroups cannot be combined with watchMonetizationTypes.');
 	}
 
 	if (originalLanguages.length > 0 && !originalLanguageSearchEnabled) {
@@ -494,7 +515,7 @@ async function searchMovieListItems(env: Env, url: URL) {
 				? ' INDEXED BY idx_movie_list_items_search_popularity_v2_cover'
 				: ' INDEXED BY idx_movie_list_items_search_imdb_v2_cover';
 	const availableWithSubscriptionSql =
-		providerIds.length > 0 || watchMonetizationTypes.includes('flatrate')
+		providerIds.length > 0 || providerGroups.length > 0 || watchMonetizationTypes.includes('flatrate')
 			? '1'
 			: `EXISTS (
 		        SELECT 1
@@ -504,7 +525,7 @@ async function searchMovieListItems(env: Env, url: URL) {
 			          AND subscription_provider.provider_id <> ${STREAMS_WITH_ADS_PROVIDER_ID}
 			      )`;
 	const availableWithoutRentOrPurchaseSql =
-		providerIds.length > 0 || watchMonetizationTypes.includes('flatrate')
+		providerIds.length > 0 || providerGroups.length > 0 || watchMonetizationTypes.includes('flatrate')
 			? '1'
 			: `EXISTS (
 		        SELECT 1
@@ -550,18 +571,71 @@ async function searchMovieListItems(env: Env, url: URL) {
 		bindings.push(...genreIds);
 	}
 
-	if (providerIds.length > 0) {
-		const placeholders = providerIds.map(() => '?').join(', ');
+	if (providerIds.length > 0 || providerGroups.includes(OTHER_DIRECT_PROVIDER_GROUP)) {
+		const providerPredicates: string[] = [];
+
+		if (providerIds.length > 0) {
+			const placeholders = providerIds.map(() => '?').join(', ');
+			providerPredicates.push(
+				`(
+			     provider.provider_id IN (${placeholders})
+			     OR EXISTS (
+			       SELECT 1
+			       FROM tmdb_watch_provider_lookup AS provider_route
+			       WHERE provider_route.region = provider.region
+			         AND provider_route.provider_id = provider.provider_id
+			         AND provider_route.subscription_category = 'direct'
+			         AND provider_route.playback_platform IN (
+			           SELECT selected_provider_route.playback_platform
+			           FROM tmdb_watch_provider_lookup AS selected_provider_route
+			           WHERE selected_provider_route.region = provider.region
+			             AND selected_provider_route.provider_id IN (${placeholders})
+			             AND selected_provider_route.subscription_category = 'direct'
+			             AND selected_provider_route.playback_platform IS NOT NULL
+			         )
+			     )
+			   )`,
+			);
+		}
+
+		if (providerGroups.includes(OTHER_DIRECT_PROVIDER_GROUP)) {
+			const featuredPlaceholders = ADVANCED_SEARCH_FEATURED_PROVIDER_IDS.map(() => '?').join(', ');
+			providerPredicates.push(
+				`(
+			     EXISTS (
+			       SELECT 1
+			       FROM tmdb_watch_provider_lookup AS provider_route
+			       WHERE provider_route.region = provider.region
+			         AND provider_route.provider_id = provider.provider_id
+			         AND provider_route.subscription_category = 'direct'
+			         AND NOT EXISTS (
+			           SELECT 1
+			           FROM tmdb_watch_provider_lookup AS featured_provider_route
+			           WHERE featured_provider_route.region = provider_route.region
+			             AND featured_provider_route.provider_id IN (${featuredPlaceholders})
+			             AND featured_provider_route.subscription_category = 'direct'
+			             AND featured_provider_route.playback_platform = provider_route.playback_platform
+			         )
+			     )
+			   )`,
+			);
+		}
+
 		sqlParts.push(
 			`AND EXISTS (
 			   SELECT 1
 			   FROM movie_watch_providers AS provider
 			   WHERE provider.tmdb_id = movie.tmdb_id
 			     AND provider.region = 'US'
-			     AND provider.provider_id IN (${placeholders})
+			     AND (
+			       ${providerPredicates.join('\n\t\t\t       OR ')}
+			     )
 			 )`,
 		);
-		bindings.push(...providerIds);
+		bindings.push(...providerIds, ...providerIds);
+		if (providerGroups.includes(OTHER_DIRECT_PROVIDER_GROUP)) {
+			bindings.push(...ADVANCED_SEARCH_FEATURED_PROVIDER_IDS);
+		}
 	}
 
 	if (watchMonetizationTypes.includes('flatrate')) {

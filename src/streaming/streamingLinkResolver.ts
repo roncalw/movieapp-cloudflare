@@ -4,17 +4,27 @@ import { providerLinkFromWikidata, destinationFromCandidates, streamingCandidate
 import {
 	adapterForRoute,
 	destinationForRouteFromUrl,
-	providerAdapters,
 	type StreamingProvider,
 	type ProviderDestination,
 } from './providerCatalog';
 
-import { subscriptionRouteForProviderId, subscriptionRoutes, type SubscriptionRoute } from './subscriptionRoutes';
+import { providerRouteFromDatabase } from './providerRoutes';
+import type { SubscriptionRoute, WatchMonetizationType } from './subscriptionRoutes';
 
-export type StreamingLinkRequest = { tmdbId: number; providerId: number; region: string };
+export type StreamingLinkRequest = {
+	tmdbId: number;
+	providerId: number;
+	region: string;
+	monetizationType: WatchMonetizationType;
+};
 type RouteRequest = StreamingLinkRequest & { route: SubscriptionRoute };
 type RouteMetadata = Pick<SubscriptionRoute, 'providerKey' | 'displayServiceName' | 'subscriptionCategory' | 'playbackPlatform'>;
-const identity = ({ tmdbId, providerId, region }: StreamingLinkRequest): StreamingLinkRequest => ({ tmdbId, providerId, region });
+const identity = ({ tmdbId, providerId, region, monetizationType }: StreamingLinkRequest): StreamingLinkRequest => ({
+	tmdbId,
+	providerId,
+	region,
+	monetizationType,
+});
 const routeMetadata = (route: SubscriptionRoute): RouteMetadata => ({
 	providerKey: route.providerKey,
 	displayServiceName: route.displayServiceName,
@@ -27,6 +37,7 @@ export type StreamingLinkResult = StreamingLinkRequest &
 	(
 		| (RouteMetadata & {
 				resolved: true;
+				destinationType: 'exact';
 				provider: StreamingProvider;
 				providerContentId: string;
 				webUrl: string;
@@ -34,6 +45,18 @@ export type StreamingLinkResult = StreamingLinkRequest &
 				source: Source;
 				resolvedAt: string;
 				cacheHit: boolean;
+		  })
+		| (RouteMetadata & {
+				resolved: true;
+				destinationType: 'provider_homepage';
+				provider: StreamingProvider | null;
+				providerContentId: null;
+				webUrl: string;
+				nativeUrl: null;
+				source: 'provider-homepage';
+				resolvedAt: string;
+				cacheHit: false;
+				fallbackReason: FailureReason;
 		  })
 		| { resolved: false; provider: StreamingProvider | null; reason: FailureReason }
 	);
@@ -63,6 +86,7 @@ function resolved(request: RouteRequest, row: LinkRow, cacheHit: boolean): Strea
 		...identity(request),
 		...routeMetadata(request.route),
 		resolved: true,
+		destinationType: 'exact',
 		provider: request.route.playbackPlatform!,
 		...destinationForRouteFromUrl(request.route, row.web_url)!,
 		source: row.source,
@@ -71,14 +95,43 @@ function resolved(request: RouteRequest, row: LinkRow, cacheHit: boolean): Strea
 	};
 }
 
+function providerHomepage(
+	request: RouteRequest,
+	fallbackReason: FailureReason,
+): StreamingLinkResult {
+	return {
+		...identity(request),
+		...routeMetadata(request.route),
+		resolved: true,
+		destinationType: 'provider_homepage',
+		provider: request.route.playbackPlatform,
+		providerContentId: null,
+		webUrl: request.route.officialHomepageUrl!,
+		nativeUrl: null,
+		source: 'provider-homepage',
+		resolvedAt: new Date().toISOString(),
+		cacheHit: false,
+		fallbackReason,
+	};
+}
+
 async function cachedLink(env: Env, request: RouteRequest): Promise<LinkRow | null> {
 	const { route } = request;
 	const row = await env.DB.prepare(
-		`SELECT provider_content_id, web_url, source, resolved_at FROM movie_streaming_route_links
+		`SELECT provider_content_id, web_url, source, resolved_at FROM movie_streaming_offer_links
      WHERE tmdb_id = ? AND tmdb_provider_id = ? AND region = ?
-     AND provider_key = ? AND subscription_category = ? AND playback_platform = ?`
+	 AND monetization_type = ? AND provider_key = ?
+	 AND subscription_category = ? AND playback_platform = ?`
 	)
-		.bind(request.tmdbId, request.providerId, request.region, route.providerKey, route.subscriptionCategory, route.playbackPlatform)
+		.bind(
+			request.tmdbId,
+			request.providerId,
+			request.region,
+			request.monetizationType,
+			route.providerKey,
+			route.subscriptionCategory,
+			route.playbackPlatform,
+		)
 		.first<LinkRow>();
 	if (row && ['wikidata', 'streaming-availability'].includes(row.source)) {
 		const destination = destinationForRouteFromUrl(route, row.web_url);
@@ -86,7 +139,7 @@ async function cachedLink(env: Env, request: RouteRequest): Promise<LinkRow | nu
 	}
 	// Older releases stored only normalized direct providers. Copy those links
 	// on demand, but never use them as evidence for a channel subscription.
-	if (route.subscriptionCategory !== 'direct') return null;
+	if (route.subscriptionCategory !== 'direct' || request.monetizationType !== 'flatrate') return null;
 	const legacy = await env.DB.prepare(
 		`SELECT provider_content_id, web_url, source, resolved_at FROM movie_streaming_links
      WHERE tmdb_id = ? AND provider = ? AND region = ?`
@@ -106,11 +159,11 @@ async function cachedLink(env: Env, request: RouteRequest): Promise<LinkRow | nu
 function saveLink(env: Env, request: RouteRequest, destination: ProviderDestination, source: Source, resolvedAt: string) {
 	const { route } = request;
 	return env.DB.prepare(
-		`INSERT INTO movie_streaming_route_links
+		`INSERT INTO movie_streaming_offer_links
     (tmdb_id, tmdb_provider_id, provider_key, display_service_name, subscription_category,
-     playback_platform, region, provider_content_id, web_url, native_url, source, resolved_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT (tmdb_id, tmdb_provider_id, region) DO UPDATE SET
+	 playback_platform, monetization_type, region, provider_content_id, web_url, native_url, source, resolved_at)
+	 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	 ON CONFLICT (tmdb_id, tmdb_provider_id, monetization_type, region) DO UPDATE SET
     provider_key = excluded.provider_key, display_service_name = excluded.display_service_name,
     subscription_category = excluded.subscription_category, playback_platform = excluded.playback_platform,
     provider_content_id = excluded.provider_content_id, web_url = excluded.web_url,
@@ -122,6 +175,7 @@ function saveLink(env: Env, request: RouteRequest, destination: ProviderDestinat
 		route.displayServiceName,
 		route.subscriptionCategory,
 		route.playbackPlatform,
+		request.monetizationType,
 		request.region,
 		destination.providerContentId,
 		destination.webUrl,
@@ -149,7 +203,8 @@ async function retainedLink(env: Env, request: RouteRequest): Promise<LinkRow | 
 		rows.results.filter((row) => row.resolvedAt === latest),
 		adapter,
 		request.region,
-		request.route
+		request.route,
+		request.monetizationType,
 	);
 	if (!destination) return null;
 	await saveLink(env, request, destination, 'streaming-availability', latest).run();
@@ -160,6 +215,9 @@ async function wikidataLink(env: Env, request: RouteRequest): Promise<LinkRow | 
 	// A bare platform ID cannot select an Apple channel offer or establish the
 	// Hulu add-on on Disney+. These routes require an explicit API add-on link.
 	if (['apple_tv_channels', 'disney_plus'].includes(request.route.subscriptionCategory)) return null;
+	// These providers have no safe movie-ID property in Wikidata. Go directly to
+	// Movie of the Night instead of making two unrelated external requests first.
+	if (adapterForRoute(request.route)!.wikidataProperties.length === 0) return null;
 	let stage = 'tmdb';
 	try {
 		const externalIds = await getTmdbMovieExternalIds(request.tmdbId, env);
@@ -308,19 +366,13 @@ async function backupLink(env: Env, request: RouteRequest): Promise<StreamingLin
 			resolvedAt
 		)
 	);
-	for (const region of new Set(candidates.map((candidate) => candidate.region))) {
-		for (const adapter of providerAdapters) {
-			const destination = destinationFromCandidates(candidates, adapter, region);
-			if (!destination) continue;
-			for (const providerId of adapter.tmdbProviderIds) {
-				const route = subscriptionRouteForProviderId(providerId)!;
-				statements.push(
-					saveLink(env, { tmdbId: request.tmdbId, providerId, region, route }, destination, 'streaming-availability', resolvedAt)
-				);
-			}
-		}
-	}
-	const selected = destinationFromCandidates(candidates, adapterForRoute(request.route)!, request.region, request.route);
+	const selected = destinationFromCandidates(
+		candidates,
+		adapterForRoute(request.route)!,
+		request.region,
+		request.route,
+		request.monetizationType,
+	);
 	if (selected) statements.push(saveLink(env, request, selected, 'streaming-availability', resolvedAt));
 	// Small batches bound D1 request sizes. Finish the lookup only after every
 	// mapping has been saved; a database failure must never trigger another API call.
@@ -336,15 +388,22 @@ async function backupLink(env: Env, request: RouteRequest): Promise<StreamingLin
 	return row ? resolved(request, row, false) : unresolved(request, 'no_match');
 }
 
-/** The optional catalog supports isolated route fixtures; the HTTP handler always uses the real catalog. */
 export async function resolveStreamingLink(
 	env: Env,
 	input: StreamingLinkRequest,
-	routes: readonly SubscriptionRoute[] = subscriptionRoutes
+	routeOverride?: SubscriptionRoute,
 ): Promise<StreamingLinkResult> {
-	const route = subscriptionRouteForProviderId(input.providerId, routes);
-	if (!route || !adapterForRoute(route)) return unresolved(input, 'unsupported_provider');
+	const route =
+		routeOverride ??
+		(await providerRouteFromDatabase(env, input.providerId, input.region));
+	if (!route) return unresolved(input, 'unsupported_provider');
 	const request: RouteRequest = { ...input, route };
+	const adapter = adapterForRoute(route);
+	if (!adapter) {
+		return route.officialHomepageUrl
+			? providerHomepage(request, 'unsupported_provider')
+			: unresolved(request, 'unsupported_provider');
+	}
 	const cached = (await cachedLink(env, request)) ?? (await retainedLink(env, request));
 	if (cached) {
 		trace(request, 'd1', 'hit');
@@ -356,6 +415,10 @@ export async function resolveStreamingLink(
 		await saveLink(env, request, destinationForRouteFromUrl(route, wiki.web_url)!, wiki.source, wiki.resolved_at).run();
 		return resolved(request, wiki, false);
 	}
-	if (!adapterForRoute(route)!.service) return unresolved(request, 'no_match');
-	return backupLink(env, request);
+	const result = adapter.service
+		? await backupLink(env, request)
+		: unresolved(request, 'no_match');
+	return !result.resolved && route.officialHomepageUrl
+		? providerHomepage(request, result.reason)
+		: result;
 }
