@@ -35,11 +35,9 @@ const TMDB_POPULARITY_MAX_SOURCE_AGE_DAYS = 2;
 const TMDB_POPULARITY_DOWNLOAD_ATTEMPTS_PER_DATE = 3;
 
 type TmdbPopularityExportLine = {
-	adult?: unknown;
 	id?: unknown;
 	original_title?: unknown;
 	popularity?: unknown;
-	video?: unknown;
 };
 
 function isIsoDate(value: string) {
@@ -192,19 +190,13 @@ export function parseTmdbPopularityExportLine(line: string) {
 		);
 	}
 
-	if (typeof value.adult !== "boolean" || typeof value.video !== "boolean") {
-		throw new Error(
-			`TMDb popularity export contains invalid adult/video flags for movie ${String(value.id)}.`,
-		);
-	}
-
+	// This snapshot supplies scores for matching movie IDs. Classification fields
+	// do not determine whether an existing movie can receive a popularity update.
 	return {
 		row: {
 			tmdb_id: Number(value.id),
 			popularity: value.popularity,
 		} satisfies TmdbPopularityRow,
-		excludedAdult: value.adult,
-		excludedVideo: value.video,
 	};
 }
 
@@ -500,9 +492,7 @@ export async function dryRunReadTmdbPopularity(
 			linesSeen += 1;
 			const parsed = parseTmdbPopularityExportLine(line);
 
-			if (!parsed.excludedAdult && !parsed.excludedVideo) {
-				rows.push(parsed.row);
-			}
+			rows.push(parsed.row);
 
 			if (rows.length >= limit) {
 				break;
@@ -617,8 +607,6 @@ export async function enqueueTmdbPopularityRefresh(
 		let buffer = "";
 		let linesSeen = 0;
 		let acceptedRows = 0;
-		let adultRowsExcluded = 0;
-		let videoRowsExcluded = 0;
 		let queueMessageCount = 0;
 		let queueSendBatchCount = 0;
 		let batch: TmdbPopularityRow[] = [];
@@ -666,16 +654,6 @@ export async function enqueueTmdbPopularityRefresh(
 
 			linesSeen += 1;
 			const parsed = parseTmdbPopularityExportLine(line);
-
-			if (parsed.excludedAdult) {
-				adultRowsExcluded += 1;
-				return;
-			}
-
-			if (parsed.excludedVideo) {
-				videoRowsExcluded += 1;
-				return;
-			}
 
 			batch.push(parsed.row);
 		}
@@ -726,8 +704,6 @@ export async function enqueueTmdbPopularityRefresh(
 			),
 			linesSeen,
 			acceptedRows,
-			adultRowsExcluded,
-			videoRowsExcluded,
 			queueMessageCount,
 			queueSendBatchCount,
 			rowsPerMessage: TMDB_POPULARITY_ROWS_PER_MESSAGE,

@@ -52,26 +52,24 @@ describe("TMDb popularity bulk export", () => {
 			),
 		).toEqual({
 			row: { tmdb_id: 1284465, popularity: 309.2191 },
-			excludedAdult: false,
-			excludedVideo: false,
 		});
 	});
 
-	it("reports adult and video flags so non-movie export rows are not staged", () => {
-		const parsed = parseTmdbPopularityExportLine(
-			JSON.stringify({
-				adult: true,
-				id: 99,
-				popularity: 1.5,
-				video: true,
-			}),
-		);
-
-		expect(parsed.excludedAdult).toBe(true);
-		expect(parsed.excludedVideo).toBe(true);
+	it.each([
+		{ adult: false, video: null },
+		{ adult: null, video: false },
+		{ adult: true, video: true },
+		{ adult: "false", video: "unknown" },
+		{},
+	])("updates popularity independently of classification fields: %j", (flags) => {
+		expect(parseTmdbPopularityExportLine(JSON.stringify({
+			id: 1763675,
+			popularity: 1.5,
+			...flags,
+		}))).toEqual({ row: { tmdb_id: 1763675, popularity: 1.5 } });
 	});
 
-	it("rejects malformed identifiers, popularity, and flags", () => {
+	it("rejects malformed identifiers and popularity", () => {
 		expect(() =>
 			parseTmdbPopularityExportLine(
 				'{"adult":false,"id":0,"popularity":1,"video":false}',
@@ -82,11 +80,6 @@ describe("TMDb popularity bulk export", () => {
 				'{"adult":false,"id":1,"popularity":-1,"video":false}',
 			),
 		).toThrow("invalid popularity value");
-		expect(() =>
-			parseTmdbPopularityExportLine(
-				'{"adult":"false","id":1,"popularity":1,"video":false}',
-			),
-		).toThrow("invalid adult/video flags");
 	});
 
 	it("records a one-day fallback when the scheduled-date file is missing", async () => {

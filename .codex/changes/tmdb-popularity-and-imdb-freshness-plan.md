@@ -471,8 +471,13 @@ A staged row must have:
 
 - A positive integer `id`.
 - A finite, nonnegative numeric `popularity`.
-- `adult = false`.
-- `video = false`.
+
+Correction on September 7, 2026: popularity refresh does not use `adult` or
+`video` to accept or reject a score. This snapshot supplies popularity values
+for matching movie IDs; it does not add titles to the Movie List. Null,
+missing, true, or otherwise unexpected classification fields must not prevent
+a valid ID and score from being staged. The original classification checks
+cancelled the September 6 run and have been removed.
 
 Duplicate `(load_run_id, tmdb_id)` rows are rejected or counted explicitly;
 they are never allowed to inflate the completion count silently.
@@ -532,8 +537,8 @@ The popularity parent job must pass all of the following checks:
    successful run without explicit operator approval.
 8. The overlap with `movie_list_items` remains within an approved percentage
    of the previous run.
-9. Invalid ID, popularity, adult, video, duplicate, and parse counts are
-   recorded separately.
+9. Invalid IDs, invalid popularity values, duplicates, and parse failures
+   are checked. Adult/video classification does not affect this import.
 10. A sample of known TMDb IDs matches the parsed file values.
 11. The top popularity values are plausible and nonempty.
 12. The job has an ending time and its completion email was accepted by the
@@ -968,7 +973,7 @@ The `result_json` for `tmdb-popularity-refresh` will include at least:
 - Source URL and export date.
 - Response `Last-Modified` and compressed bytes when available.
 - Lines seen.
-- Adult/video rows excluded.
+- Classification fields are ignored; no adult/video exclusion count is required.
 - Invalid and duplicate rows.
 - Rows accepted, queued, processed, and staged.
 - Queue-message totals.
@@ -1092,7 +1097,7 @@ Test:
 - Invalid JSON.
 - Missing, negative, infinite, and string popularity values.
 - Invalid IDs.
-- Adult and video rows.
+- Valid scores with true, null, missing, or malformed adult/video fields.
 - Duplicate IDs.
 - Empty gzip content.
 - Truncated gzip content.

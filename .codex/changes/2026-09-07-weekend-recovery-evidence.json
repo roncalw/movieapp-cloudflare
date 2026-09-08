@@ -1,0 +1,1171 @@
+{
+  "audit": {
+    "pipelineDate": "2026-09-06",
+    "auditKind": "manual-recovery-exact-run-ids",
+    "issueCount": 0,
+    "issues": [],
+    "checkedJobs": {
+      "imdb-ratings": {
+        "job_run_id": "imdb-ratings-cron-1788656427030-c94a6f17-a1dc-4c34-959c-d3a026c9cbac",
+        "job_name": "imdb-ratings",
+        "status": "complete",
+        "trigger": "cron",
+        "selected_count": 1713580,
+        "queued_count": 1713580,
+        "processed_count": 1713580,
+        "updated_count": 1713579,
+        "error_count": 0,
+        "provider_rows_inserted": 0,
+        "started_at": "2026-09-06 01:00:27",
+        "last_progress_at": "2026-09-06 01:19:32",
+        "ended_at": "2026-09-06 01:19:32",
+        "duration_ms": 1144999,
+        "last_error": null,
+        "result_json": {
+          "jobRunId": "imdb-ratings-cron-1788656427030-c94a6f17-a1dc-4c34-959c-d3a026c9cbac",
+          "trigger": "cron",
+          "rowsSeen": 1713579,
+          "rowsQueued": 1713579,
+          "queueMessageCount": 68544,
+          "queueSendBatchCount": 686,
+          "rowsPerMessage": 25,
+          "messagesPerSendBatch": 100,
+          "isFullImport": true,
+          "sourceLastModified": "Sat, 05 Sep 2026 00:52:40 GMT",
+          "sourceContentLength": 8653302,
+          "enqueueDurationMs": 154723,
+          "stagedRows": 1713579,
+          "movieListOverlapRows": 410311,
+          "previousCompletedFullRunRows": 1710803,
+          "previousRunRatio": 1.0016226298410746,
+          "validationIssueCount": 0,
+          "validationIssues": [],
+          "validationCompletedAt": "2026-09-06T01:19:33.832Z",
+          "notificationEmailMessageId": "movieapp-1788657574081-2c990ec7-7412-4625-9b53-ee6279681215@codefest.com",
+          "notificationEmailSmtpReply": "250 Queued (1.280 seconds)"
+        },
+        "notification_sent_at": "2026-09-06 01:19:36",
+        "notification_error": null
+      },
+      "tmdb-primary": {
+        "job_run_id": "tmdb-primary-cron-1788663631486-b37b9aff-4b60-41d2-8ce1-c682ff84a103",
+        "job_name": "tmdb-primary",
+        "status": "complete",
+        "trigger": "cron",
+        "selected_count": 804,
+        "queued_count": 0,
+        "processed_count": 804,
+        "updated_count": 804,
+        "error_count": 0,
+        "provider_rows_inserted": 0,
+        "started_at": "2026-09-06 03:00:31",
+        "last_progress_at": "2026-09-06 03:01:04",
+        "ended_at": "2026-09-06 03:01:04",
+        "duration_ms": 33000,
+        "last_error": null,
+        "result_json": {
+          "jobRunId": "tmdb-primary-cron-1788663631486-b37b9aff-4b60-41d2-8ce1-c682ff84a103",
+          "beginDate": "2026-08-30",
+          "endDate": "2026-09-06",
+          "pagesRead": 41,
+          "rowsSeen": 804,
+          "rowsUpserted": 804,
+          "rowsInserted": 673,
+          "totalPagesSeen": 41,
+          "tmdbDiscoverMaxPage": 500,
+          "windowsLoaded": 1,
+          "windowsSplit": 0,
+          "pendingWindows": 0,
+          "stoppedWindow": null,
+          "stopReason": "end_of_windows",
+          "notificationEmailMessageId": "movieapp-1788663665510-b3dc00e2-fb39-402b-bd41-2dcbd52efdf9@codefest.com",
+          "notificationEmailSmtpReply": "250 Queued (1.408 seconds)"
+        },
+        "notification_sent_at": "2026-09-06 03:01:11",
+        "notification_error": null
+      },
+      "tmdb-new-movie-details": {
+        "job_run_id": "tmdb-new-movie-details-cron-1788670832622-f8a71eff-3d11-4b8e-afd4-25288f5a2b5d",
+        "job_name": "tmdb-new-movie-details",
+        "status": "complete",
+        "trigger": "cron",
+        "selected_count": 673,
+        "queued_count": 673,
+        "processed_count": 673,
+        "updated_count": 673,
+        "error_count": 0,
+        "provider_rows_inserted": 0,
+        "started_at": "2026-09-06 05:00:34",
+        "last_progress_at": "2026-09-06 05:01:12",
+        "ended_at": "2026-09-06 05:01:12",
+        "duration_ms": 37999,
+        "last_error": null,
+        "result_json": {
+          "trigger": "cron",
+          "primaryJobRunId": "tmdb-primary-cron-1788663631486-b37b9aff-4b60-41d2-8ce1-c682ff84a103",
+          "selected": 673,
+          "rowsQueued": 673,
+          "messagesQueued": 7,
+          "jobRunId": "tmdb-new-movie-details-cron-1788670832622-f8a71eff-3d11-4b8e-afd4-25288f5a2b5d",
+          "startedAt": "2026-09-06T05:00:32.622Z",
+          "endedAt": "2026-09-06T05:00:35.731Z",
+          "durationMs": 3109,
+          "notificationEmailMessageId": "movieapp-1788670872623-1b188a48-9be4-4515-a11e-fe3d8b98e9fe@codefest.com",
+          "notificationEmailSmtpReply": "250 Queued (1.152 seconds)"
+        },
+        "notification_sent_at": "2026-09-06 05:01:14",
+        "notification_error": null
+      },
+      "tmdb-popularity-refresh": {
+        "job_run_id": "tmdb-popularity-refresh-manual-1788825044371-a7412a24-e0b8-49c6-9b29-0012162a9bf6",
+        "job_name": "tmdb-popularity-refresh",
+        "status": "complete",
+        "trigger": "manual",
+        "selected_count": 1241167,
+        "queued_count": 1241167,
+        "processed_count": 1241167,
+        "updated_count": 1241166,
+        "error_count": 0,
+        "provider_rows_inserted": 0,
+        "started_at": "2026-09-07 23:50:44",
+        "last_progress_at": "2026-09-08 00:28:45",
+        "ended_at": "2026-09-08 00:28:45",
+        "duration_ms": 2281000,
+        "last_error": null,
+        "result_json": {
+          "jobRunId": "tmdb-popularity-refresh-manual-1788825044371-a7412a24-e0b8-49c6-9b29-0012162a9bf6",
+          "trigger": "manual",
+          "requestedSourceDate": "2026-09-07",
+          "sourceDate": "2026-09-07",
+          "sourceAgeDays": 0,
+          "sourceUrl": "https://files.tmdb.org/p/exports/movie_ids_09_07_2026.json.gz",
+          "usedFallback": false,
+          "downloadAttempt": 1,
+          "sourceLastModified": "Mon, 07 Sep 2026 07:19:01 GMT",
+          "sourceContentLength": 27778192,
+          "linesSeen": 1241166,
+          "acceptedRows": 1241166,
+          "queueMessageCount": 49647,
+          "queueSendBatchCount": 497,
+          "rowsPerMessage": 25,
+          "messagesPerSendBatch": 100,
+          "enqueueDurationMs": 66346,
+          "startedAt": "2026-09-07T23:50:44.227Z",
+          "enqueueEndedAt": "2026-09-07T23:51:50.573Z",
+          "stagedRows": 1241166,
+          "movieListRows": 819516,
+          "overlapRows": 814392,
+          "overlapRatio": 0.9937475290293295,
+          "previousCompletedRunRows": 1175628,
+          "previousRunRatio": 1.0557472261633782,
+          "validationIssueCount": 0,
+          "validationIssues": [],
+          "validationCompletedAt": "2026-09-08T00:28:45.204Z",
+          "notificationEmailMessageId": "movieapp-1788827325521-8c940bfd-792a-457f-961a-fd2ce27e83ec@codefest.com",
+          "notificationEmailSmtpReply": "250 Queued (1.280 seconds)"
+        },
+        "notification_sent_at": "2026-09-08 00:28:47",
+        "notification_error": null
+      },
+      "movie-list-build": {
+        "job_run_id": "movie-list-build-manual-1788827838884-9763464e-a444-4553-bb90-dc0a45edba73",
+        "job_name": "movie-list-build",
+        "status": "complete",
+        "trigger": "manual",
+        "selected_count": 893856,
+        "queued_count": 893856,
+        "processed_count": 893856,
+        "updated_count": 893856,
+        "error_count": 0,
+        "provider_rows_inserted": 0,
+        "started_at": "2026-09-08 00:37:18",
+        "last_progress_at": "2026-09-08 00:51:43",
+        "ended_at": "2026-09-08 00:51:43",
+        "duration_ms": 864999,
+        "last_error": null,
+        "result_json": {
+          "jobRunId": "movie-list-build-manual-1788827838884-9763464e-a444-4553-bb90-dc0a45edba73",
+          "trigger": "manual",
+          "executionMode": "queued-popularity-sync",
+          "movieListCount": 820062,
+          "dependencyRunDate": "2026-09-06",
+          "lastSuccessfulBuildEndedAt": "2026-08-30 10:26:31",
+          "insertChunkRows": 10000,
+          "imdbUpdateChunkRows": 1000,
+          "popularityTmdbIdRange": 10000,
+          "upsertedRows": 631,
+          "imdbSourceJobRunId": "imdb-ratings-cron-1788656427030-c94a6f17-a1dc-4c34-959c-d3a026c9cbac",
+          "imdbSourceMode": "run-separated",
+          "imdbRunWasExplicit": false,
+          "imdbSourceStartedAt": "2026-09-06 01:00:27",
+          "imdbSourceEndedAt": "2026-09-06 01:19:32",
+          "imdbSync": {
+            "candidateRows": 79138,
+            "updatedRows": 79138,
+            "remainingRows": 0,
+            "lastTmdbId": 1757612
+          },
+          "imdbStagingCleanup": {
+            "skipped": false,
+            "skipReason": null,
+            "selectedRunId": "imdb-ratings-cron-1788656427030-c94a6f17-a1dc-4c34-959c-d3a026c9cbac",
+            "previousAppliedRunId": "imdb-ratings-cron-1788051620047-49c6b9a4-0792-49fe-a23c-746d31eb3049",
+            "deletedRows": 1708251,
+            "executionMode": "queued-ranges"
+          },
+          "popularitySourceJobRunId": "tmdb-popularity-refresh-manual-1788825044371-a7412a24-e0b8-49c6-9b29-0012162a9bf6",
+          "popularitySourceStartedAt": "2026-09-07 23:50:44",
+          "popularitySourceEndedAt": "2026-09-08 00:28:45",
+          "popularityRunWasExplicit": true,
+          "popularitySync": {
+            "candidateRows": 814087,
+            "updatedRows": 814087,
+            "remainingRows": 0,
+            "lastTmdbId": 1765363
+          },
+          "popularityStagingCleanup": {
+            "selectedRunId": "tmdb-popularity-refresh-manual-1788825044371-a7412a24-e0b8-49c6-9b29-0012162a9bf6",
+            "previousAppliedRunId": "tmdb-popularity-refresh-cron-1788073242458-c05a6274-f8bd-47d9-ad35-a3c3735eefdb",
+            "deletedRows": 2351244,
+            "executionMode": "queued-ranges"
+          },
+          "deletedRows": 0,
+          "genrePromotion": {
+            "jobRunId": "movie-genres-promote-manual-1788827851275-a98e5cdc-ffa9-4cd8-8442-6e2623853dd3",
+            "pendingMovieCount": 0,
+            "pendingGenreCount": 0,
+            "durationMs": 212
+          },
+          "readiness": {
+            "tmdbRows": 1022803,
+            "imdbRows": 1713579,
+            "tmdbRowsMissingEnrichment": 0,
+            "tmdbTerminalErrorRows": 50,
+            "movieListCandidateRows": 631
+          },
+          "currentCountSnapshot": {
+            "jobRunId": "movie-list-current-count-snapshot-manual-1788828698970-4eddfad9-0c96-4fd0-8f27-4211981eebf1",
+            "loadDate": "2026-09-08",
+            "counts": {
+              "count": 820062,
+              "imdbRatingCount": 410673,
+              "imdbVoteCount": 410673,
+              "releaseDateCount": 820061,
+              "certificationCount": 81433,
+              "popularityCount": 820062,
+              "genreCount": 1235736,
+              "genrePerMovieCount": 799958,
+              "watchProviderCount": 188129,
+              "watchProviderPerMovieCount": 84813,
+              "adsSupportedMovieCount": 74363,
+              "totalAvailabilityRelationshipCount": 262492,
+              "availabilityPerMovieCount": 117482
+            },
+            "durationMs": 1443
+          },
+          "startedAt": "2026-09-08T00:37:18.884Z",
+          "endedAt": "2026-09-08T00:51:43.044Z",
+          "durationMs": 864160,
+          "notificationEmailMessageId": "movieapp-1788828703288-0c857e53-4b29-46d9-b102-820937868b3f@codefest.com",
+          "notificationEmailSmtpReply": "250 Queued (1.152 seconds)"
+        },
+        "notification_sent_at": "2026-09-08 00:51:45",
+        "notification_error": null
+      },
+      "cache-warm-search": {
+        "job_run_id": "cache-warm-search-manual-1788828727213-6266db21-005d-460a-9787-03a7633ccfbb",
+        "job_name": "cache-warm-search",
+        "status": "complete",
+        "trigger": "manual",
+        "selected_count": 3024,
+        "queued_count": 3024,
+        "processed_count": 3024,
+        "updated_count": 6136,
+        "error_count": 0,
+        "provider_rows_inserted": 0,
+        "started_at": "2026-09-08 00:52:07",
+        "last_progress_at": "2026-09-08 01:42:52",
+        "ended_at": "2026-09-08 01:42:52",
+        "duration_ms": 3044999,
+        "last_error": null,
+        "result_json": {
+          "jobRunId": "cache-warm-search-manual-1788828727213-6266db21-005d-460a-9787-03a7633ccfbb",
+          "trigger": "manual",
+          "selectedGenreKey": null,
+          "selectedGenreCount": 18,
+          "selectedEntryCount": 3024,
+          "pageLimit": 10,
+          "selectedGenres": [
+            "action",
+            "adventure",
+            "animation",
+            "comedy",
+            "crime",
+            "documentary",
+            "drama",
+            "family",
+            "fantasy",
+            "history",
+            "horror",
+            "music",
+            "mystery",
+            "romance",
+            "scifi",
+            "thriller",
+            "war",
+            "western"
+          ],
+          "sourceKind": null,
+          "providerRefreshJobRunId": null,
+          "providerPromotionJobRunId": null,
+          "pageCount": 6136,
+          "firstRequestCount": 6136,
+          "retryRequestCount": 6136,
+          "hitCount": 6136,
+          "missCount": 6136,
+          "retryHitCount": 6136,
+          "errorCount": 0,
+          "lastGenreKey": "horror",
+          "lastEntryName": "horror-max-paramount-plus-vote25000",
+          "lastError": null,
+          "notificationEmailMessageId": "movieapp-1788831772673-23b464b2-f3ac-42ec-8573-ba1eb8c81a42@codefest.com",
+          "notificationEmailSmtpReply": "250 Queued (1.152 seconds)"
+        },
+        "notification_sent_at": "2026-09-08 01:42:54",
+        "notification_error": null
+      },
+      "movie-genres-promote": {
+        "job_run_id": "movie-genres-promote-manual-1788827851275-a98e5cdc-ffa9-4cd8-8442-6e2623853dd3",
+        "job_name": "movie-genres-promote",
+        "status": "complete",
+        "trigger": "manual",
+        "selected_count": 0,
+        "queued_count": 0,
+        "processed_count": 0,
+        "updated_count": 0,
+        "error_count": 0,
+        "provider_rows_inserted": 0,
+        "started_at": "2026-09-08 00:37:31",
+        "last_progress_at": "2026-09-08 00:37:31",
+        "ended_at": "2026-09-08 00:37:31",
+        "duration_ms": 0,
+        "last_error": null,
+        "result_json": {
+          "jobRunId": "movie-genres-promote-manual-1788827851275-a98e5cdc-ffa9-4cd8-8442-6e2623853dd3",
+          "pendingMovieCount": 0,
+          "pendingGenreCount": 0,
+          "durationMs": 212,
+          "notificationEmailMessageId": "movieapp-1788827851592-d6910a67-261a-4f4c-a104-316790c127c8@codefest.com",
+          "notificationEmailSmtpReply": "250 Queued (1.152 seconds)"
+        },
+        "notification_sent_at": "2026-09-08 00:37:33",
+        "notification_error": null
+      },
+      "movie-list-current-count-snapshot": {
+        "job_run_id": "movie-list-current-count-snapshot-manual-1788828698970-4eddfad9-0c96-4fd0-8f27-4211981eebf1",
+        "job_name": "movie-list-current-count-snapshot",
+        "status": "complete",
+        "trigger": "manual",
+        "selected_count": 820062,
+        "queued_count": 0,
+        "processed_count": 820062,
+        "updated_count": 820062,
+        "error_count": 0,
+        "provider_rows_inserted": 0,
+        "started_at": "2026-09-08 00:51:38",
+        "last_progress_at": "2026-09-08 00:51:39",
+        "ended_at": "2026-09-08 00:51:39",
+        "duration_ms": 999,
+        "last_error": null,
+        "result_json": {
+          "jobRunId": "movie-list-current-count-snapshot-manual-1788828698970-4eddfad9-0c96-4fd0-8f27-4211981eebf1",
+          "loadDate": "2026-09-08",
+          "counts": {
+            "count": 820062,
+            "imdbRatingCount": 410673,
+            "imdbVoteCount": 410673,
+            "releaseDateCount": 820061,
+            "certificationCount": 81433,
+            "popularityCount": 820062,
+            "genreCount": 1235736,
+            "genrePerMovieCount": 799958,
+            "watchProviderCount": 188129,
+            "watchProviderPerMovieCount": 84813,
+            "adsSupportedMovieCount": 74363,
+            "totalAvailabilityRelationshipCount": 262492,
+            "availabilityPerMovieCount": 117482
+          },
+          "durationMs": 1443,
+          "notificationEmailMessageId": "movieapp-1788828700747-38985bd6-7fda-414b-9d57-0670477141d7@codefest.com",
+          "notificationEmailSmtpReply": "250 Queued (1.280 seconds)"
+        },
+        "notification_sent_at": "2026-09-08 00:51:42",
+        "notification_error": null
+      },
+      "movie-list-potential-load-check": {
+        "job_run_id": "movie-list-potential-load-check-manual-1788827840424-a771548e-7787-456b-9b9a-2b31d869c3be",
+        "job_name": "movie-list-potential-load-check",
+        "status": "complete",
+        "trigger": "manual",
+        "selected_count": 820061,
+        "queued_count": 0,
+        "processed_count": 820061,
+        "updated_count": 820061,
+        "error_count": 0,
+        "provider_rows_inserted": 0,
+        "started_at": "2026-09-08 00:37:20",
+        "last_progress_at": "2026-09-08 00:37:28",
+        "ended_at": "2026-09-08 00:37:28",
+        "duration_ms": 7999,
+        "last_error": null,
+        "result_json": {
+          "jobRunId": "movie-list-potential-load-check-manual-1788827840424-a771548e-7787-456b-9b9a-2b31d869c3be",
+          "loadDate": "2026-09-08",
+          "thresholdSourceLoadDate": "2026-09-08",
+          "threshold": 1,
+          "watchProviderThreshold": 10,
+          "ccCounts": {
+            "count": 820062,
+            "imdbRatingCount": 410445,
+            "imdbVoteCount": 410445,
+            "releaseDateCount": 820061,
+            "certificationCount": 81433,
+            "popularityCount": 820062,
+            "genreCount": 1235736,
+            "genrePerMovieCount": 799958,
+            "watchProviderCount": 188129,
+            "watchProviderPerMovieCount": 84813,
+            "adsSupportedMovieCount": 74363,
+            "totalAvailabilityRelationshipCount": 262492,
+            "availabilityPerMovieCount": 117482
+          },
+          "plCounts": {
+            "count": 820061,
+            "imdbRatingCount": 409404,
+            "imdbVoteCount": 409404,
+            "releaseDateCount": 820060,
+            "certificationCount": 81433,
+            "popularityCount": 820061,
+            "genreCount": 1235736,
+            "genrePerMovieCount": 799958,
+            "watchProviderCount": 188129,
+            "watchProviderPerMovieCount": 84813,
+            "adsSupportedMovieCount": 74363,
+            "totalAvailabilityRelationshipCount": 262492,
+            "availabilityPerMovieCount": 117482
+          },
+          "drops": [],
+          "jobStoppedReason": null,
+          "shouldStopMovieListBuild": false,
+          "durationMs": 8555,
+          "notificationEmailMessageId": "movieapp-1788827849090-9cd889d8-284c-455f-9da0-7fa415c5c34f@codefest.com",
+          "notificationEmailSmtpReply": "250 Queued (1.152 seconds)"
+        },
+        "notification_sent_at": "2026-09-08 00:37:31",
+        "notification_error": null
+      }
+    },
+    "providerLatestRunId": "tmdb-provider-refresh-cron-1788548452388-408fbeeb-4bc6-4be1-8381-480407a0fb5d"
+  },
+  "liveVerification": [
+    {
+      "results": [
+        {
+          "popularity_mismatches": 0
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "ENAM",
+        "served_by_colo": "ATL",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 14522.0413
+        },
+        "duration": 14522.0413,
+        "changes": 0,
+        "last_row_id": 1901493,
+        "changed_db": false,
+        "size_after": 3547025408,
+        "rows_read": 1634993,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "imdb_mismatches": 0
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "ENAM",
+        "served_by_colo": "ATL",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 10392.627
+        },
+        "duration": 10392.627,
+        "changes": 0,
+        "last_row_id": 1901493,
+        "changed_db": false,
+        "size_after": 3547025408,
+        "rows_read": 2050485,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "load_run_id": "imdb-ratings-cron-1788051620047-49c6b9a4-0792-49fe-a23c-746d31eb3049",
+          "rows": 1710803
+        },
+        {
+          "load_run_id": "imdb-ratings-cron-1788656427030-c94a6f17-a1dc-4c34-959c-d3a026c9cbac",
+          "rows": 1713579
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "ENAM",
+        "served_by_colo": "ATL",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 799.7381
+        },
+        "duration": 799.7381,
+        "changes": 0,
+        "last_row_id": 1901493,
+        "changed_db": false,
+        "size_after": 3547025408,
+        "rows_read": 3424382,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "load_run_id": "tmdb-popularity-refresh-cron-1788073242458-c05a6274-f8bd-47d9-ad35-a3c3735eefdb",
+          "rows": 1175628
+        },
+        {
+          "load_run_id": "tmdb-popularity-refresh-manual-1788825044371-a7412a24-e0b8-49c6-9b29-0012162a9bf6",
+          "rows": 1241166
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "ENAM",
+        "served_by_colo": "ATL",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 756.2436
+        },
+        "duration": 756.2436,
+        "changes": 0,
+        "last_row_id": 1901493,
+        "changed_db": false,
+        "size_after": 3547025408,
+        "rows_read": 2416794,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "live_provider_rows": 262492,
+          "latest_provider_promotion": "2026-09-04 20:47:39"
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "ENAM",
+        "served_by_colo": "ATL",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 74.0101
+        },
+        "duration": 74.0101,
+        "changes": 0,
+        "last_row_id": 1901493,
+        "changed_db": false,
+        "size_after": 3547025408,
+        "rows_read": 262492,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "provider_change_rows": 9870
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "ENAM",
+        "served_by_colo": "ATL",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 1.2251
+        },
+        "duration": 1.2251,
+        "changes": 0,
+        "last_row_id": 1901493,
+        "changed_db": false,
+        "size_after": 3547025408,
+        "rows_read": 9870,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "tmdb_id": 634649,
+          "title": "Spider-Man: No Way Home",
+          "export_score": 101.146,
+          "live_score": 101.146
+        },
+        {
+          "tmdb_id": 872585,
+          "title": "Oppenheimer",
+          "export_score": 53.291,
+          "live_score": 53.291
+        },
+        {
+          "tmdb_id": 969681,
+          "title": "Spider-Man: Brand New Day",
+          "export_score": 710.812,
+          "live_score": 710.812
+        },
+        {
+          "tmdb_id": 1137844,
+          "title": "Mayday",
+          "export_score": 226.6234,
+          "live_score": 226.6234
+        },
+        {
+          "tmdb_id": 1204680,
+          "title": "Coyote vs. Acme",
+          "export_score": 637.0123,
+          "live_score": 637.0123
+        },
+        {
+          "tmdb_id": 1284465,
+          "title": "The Death of Robin Hood",
+          "export_score": 103.4681,
+          "live_score": 103.4681
+        },
+        {
+          "tmdb_id": 1285366,
+          "title": "Shape of My Heart",
+          "export_score": 241.3183,
+          "live_score": 241.3183
+        },
+        {
+          "tmdb_id": 1288445,
+          "title": "Mutiny",
+          "export_score": 436.8093,
+          "live_score": 436.8093
+        },
+        {
+          "tmdb_id": 1339713,
+          "title": "Obsession",
+          "export_score": 225.727,
+          "live_score": 225.727
+        },
+        {
+          "tmdb_id": 1368337,
+          "title": "The Odyssey",
+          "export_score": 500.1532,
+          "live_score": 500.1532
+        },
+        {
+          "tmdb_id": 1375646,
+          "title": "Colony",
+          "export_score": 318.1829,
+          "live_score": 318.1829
+        },
+        {
+          "tmdb_id": 1386315,
+          "title": "The Runner",
+          "export_score": 325.554,
+          "live_score": 325.554
+        },
+        {
+          "tmdb_id": 1393326,
+          "title": "Ghost in the Cell",
+          "export_score": 227.3314,
+          "live_score": 227.3314
+        },
+        {
+          "tmdb_id": 1744462,
+          "title": null,
+          "export_score": 256.4606,
+          "live_score": null
+        },
+        {
+          "tmdb_id": 1763675,
+          "title": null,
+          "export_score": 0.2141,
+          "live_score": null
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "ENAM",
+        "served_by_colo": "ATL",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 1.3027
+        },
+        "duration": 1.3027,
+        "changes": 0,
+        "last_row_id": 1901493,
+        "changed_db": false,
+        "size_after": 3547025408,
+        "rows_read": 45,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "job_run_id": "cache-warm-search-manual-1788828727213-6266db21-005d-460a-9787-03a7633ccfbb",
+          "job_name": "cache-warm-search",
+          "status": "running"
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "ENAM",
+        "served_by_colo": "ATL",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 0.9956
+        },
+        "duration": 0.9956,
+        "changes": 0,
+        "last_row_id": 1901493,
+        "changed_db": false,
+        "size_after": 3547025408,
+        "rows_read": 408,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    }
+  ],
+  "sourceIntegrity": {
+    "rows": 1241166,
+    "uniqueIds": 1241166,
+    "duplicateIds": 0,
+    "invalidIdOrScoreCount": 0
+  },
+  "sourceSamples": {
+    "rows": 1241166,
+    "videoFlagCounts": {
+      "False": 1178645,
+      "True": 62510,
+      "None": 11
+    },
+    "selected": [
+      {
+        "adult": false,
+        "id": 634649,
+        "original_title": "Spider-Man: No Way Home",
+        "popularity": 101.146,
+        "video": false
+      },
+      {
+        "adult": false,
+        "id": 872585,
+        "original_title": "Oppenheimer",
+        "popularity": 53.291,
+        "video": false
+      },
+      {
+        "adult": false,
+        "id": 1284465,
+        "original_title": "The Death of Robin Hood",
+        "popularity": 103.4681,
+        "video": false
+      },
+      {
+        "adult": false,
+        "id": 1339713,
+        "original_title": "Obsession",
+        "popularity": 225.727,
+        "video": false
+      },
+      {
+        "adult": false,
+        "id": 1763675,
+        "original_title": "Attic Panic",
+        "popularity": 0.2141,
+        "video": null
+      }
+    ],
+    "topPopularity": [
+      [
+        710.812,
+        969681,
+        "Spider-Man: Brand New Day"
+      ],
+      [
+        637.0123,
+        1204680,
+        "Coyote vs. Acme"
+      ],
+      [
+        500.1532,
+        1368337,
+        "The Odyssey"
+      ],
+      [
+        436.8093,
+        1288445,
+        "Mutiny"
+      ],
+      [
+        325.554,
+        1386315,
+        "The Runner"
+      ],
+      [
+        318.1829,
+        1375646,
+        "\uad70\uccb4"
+      ],
+      [
+        256.4606,
+        1744462,
+        "Grand Theft Auto VI: An Extended Look"
+      ],
+      [
+        241.3183,
+        1285366,
+        "\u611b\u306e\u306c\u304f\u3082\u308a"
+      ],
+      [
+        227.3314,
+        1393326,
+        "Hantu Dalam Sel"
+      ],
+      [
+        226.6234,
+        1137844,
+        "Mayday"
+      ]
+    ]
+  },
+  "imdbQueryPlans": [
+    {
+      "results": [
+        {
+          "id": 7,
+          "parent": 0,
+          "notused": 56,
+          "detail": "SEARCH imdb USING PRIMARY KEY (load_run_id=?)"
+        },
+        {
+          "id": 11,
+          "parent": 0,
+          "notused": 46,
+          "detail": "SEARCH tmdb USING COVERING INDEX idx_tmdb_movies_staging_imdb_id (imdb_id=? AND rowid>?)"
+        },
+        {
+          "id": 16,
+          "parent": 0,
+          "notused": 45,
+          "detail": "SEARCH movie USING INTEGER PRIMARY KEY (rowid=?)"
+        },
+        {
+          "id": 39,
+          "parent": 0,
+          "notused": 0,
+          "detail": "USE TEMP B-TREE FOR ORDER BY"
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "ENAM",
+        "served_by_colo": "ATL",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 0.4531
+        },
+        "duration": 0.4531,
+        "changes": 0,
+        "last_row_id": 0,
+        "changed_db": false,
+        "size_after": 4295131136,
+        "rows_read": 0,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "id": 6,
+          "parent": 0,
+          "notused": 196,
+          "detail": "SEARCH movie USING INTEGER PRIMARY KEY (rowid>?)"
+        },
+        {
+          "id": 8,
+          "parent": 0,
+          "notused": 45,
+          "detail": "SEARCH tmdb USING INTEGER PRIMARY KEY (rowid=?)"
+        },
+        {
+          "id": 11,
+          "parent": 0,
+          "notused": 45,
+          "detail": "SEARCH imdb USING PRIMARY KEY (load_run_id=? AND imdb_id=?)"
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "ENAM",
+        "served_by_colo": "ATL",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 0.3336
+        },
+        "duration": 0.3336,
+        "changes": 0,
+        "last_row_id": 0,
+        "changed_db": false,
+        "size_after": 4295131136,
+        "rows_read": 0,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "id": 6,
+          "parent": 0,
+          "notused": 56,
+          "detail": "SEARCH imdb USING PRIMARY KEY (load_run_id=?)"
+        },
+        {
+          "id": 10,
+          "parent": 0,
+          "notused": 46,
+          "detail": "SEARCH tmdb USING COVERING INDEX idx_tmdb_movies_staging_imdb_id (imdb_id=? AND rowid>? AND rowid<?)"
+        },
+        {
+          "id": 16,
+          "parent": 0,
+          "notused": 45,
+          "detail": "SEARCH movie USING INTEGER PRIMARY KEY (rowid=?)"
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "ENAM",
+        "served_by_colo": "ATL",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 0.3294
+        },
+        "duration": 0.3294,
+        "changes": 0,
+        "last_row_id": 0,
+        "changed_db": false,
+        "size_after": 4295131136,
+        "rows_read": 0,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "id": 5,
+          "parent": 0,
+          "notused": 156,
+          "detail": "SEARCH tmdb USING INTEGER PRIMARY KEY (rowid>? AND rowid<?)"
+        },
+        {
+          "id": 10,
+          "parent": 0,
+          "notused": 45,
+          "detail": "SEARCH movie USING INTEGER PRIMARY KEY (rowid=?)"
+        },
+        {
+          "id": 17,
+          "parent": 0,
+          "notused": 45,
+          "detail": "SEARCH imdb USING PRIMARY KEY (load_run_id=? AND imdb_id=?)"
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "ENAM",
+        "served_by_colo": "ATL",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 0.371
+        },
+        "duration": 0.371,
+        "changes": 0,
+        "last_row_id": 0,
+        "changed_db": false,
+        "size_after": 4295131136,
+        "rows_read": 0,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    }
+  ],
+  "reconciledFailedAttempt": [
+    {
+      "results": [],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "ENAM",
+        "served_by_colo": "ATL",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 0.4664
+        },
+        "duration": 0.4664,
+        "changes": 1,
+        "last_row_id": 0,
+        "changed_db": true,
+        "size_after": 4295131136,
+        "rows_read": 1,
+        "rows_written": 2,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "ENAM",
+        "served_by_colo": "ATL",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 0.2416
+        },
+        "duration": 0.2416,
+        "changes": 1,
+        "last_row_id": 0,
+        "changed_db": true,
+        "size_after": 4295131136,
+        "rows_read": 2,
+        "rows_written": 1,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "job_run_id": "movie-list-build-manual-1788827337977-b2b20ad0-a76d-411c-942b-28af47e9b7c9",
+          "status": "failed",
+          "last_error": "D1_ERROR: D1 DB exceeded its CPU time limit and was reset."
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "ENAM",
+        "served_by_colo": "ATL",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 0.2079
+        },
+        "duration": 0.2079,
+        "changes": 0,
+        "last_row_id": 0,
+        "changed_db": false,
+        "size_after": 4295131136,
+        "rows_read": 1,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    }
+  ],
+  "finalActiveJobsAndLocks": [
+    {
+      "results": [],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "ENAM",
+        "served_by_colo": "ATL",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 1.5542
+        },
+        "duration": 1.5542,
+        "changes": 0,
+        "last_row_id": 0,
+        "changed_db": false,
+        "size_after": 3548839936,
+        "rows_read": 408,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "job_name": "movie-search-build",
+          "locked_at": "2026-05-01 18:23:32",
+          "lock_expires_at": "2026-05-01 19:23:32",
+          "owner": "cron-1777659812405-d2067b44-dda8-4c11-9879-1ac7d93996bf"
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "ENAM",
+        "served_by_colo": "ATL",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 0.3099
+        },
+        "duration": 0.3099,
+        "changes": 0,
+        "last_row_id": 0,
+        "changed_db": false,
+        "size_after": 3548839936,
+        "rows_read": 1,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    }
+  ],
+  "secondsBeforeProviderRefresh": 62228.0,
+  "deployedVersion": "a24b90f3-75e4-47f1-be69-de01bb2131ad",
+  "searchSmokeTests": {
+    "defaultPopularity": 20,
+    "providerFilteredImdb": 20
+  }
+}

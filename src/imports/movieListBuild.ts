@@ -441,7 +441,10 @@ async function getMovieListImdbDifferenceCount(
 	return row?.candidateRows ?? 0;
 }
 
-async function getNextMovieListImdbDifferenceChunk(
+// Keep the movie-ID range first in the join order. Otherwise SQLite can start
+// each small batch by reading the entire IMDb snapshot and sorting its matches,
+// which can exceed D1's CPU limit even though only 1,000 rows will be updated.
+export async function getNextMovieListImdbDifferenceChunk(
 	env: Env,
 	imdbSource: MovieListImdbSource,
 	lastTmdbId: number,
@@ -453,9 +456,9 @@ async function getNextMovieListImdbDifferenceChunk(
 		 FROM (
 		   SELECT movie.tmdb_id
 		   FROM movie_list_items AS movie
-		   JOIN tmdb_movies_staging AS tmdb
+		   CROSS JOIN tmdb_movies_staging AS tmdb
 		     ON tmdb.tmdb_id = movie.tmdb_id
-		   JOIN ${imdbSql.tableName} AS imdb
+		   CROSS JOIN ${imdbSql.tableName} AS imdb
 		     ON imdb.imdb_id = tmdb.imdb_id
 		    AND ${imdbSql.predicate}
 		   WHERE movie.tmdb_id > ?
@@ -480,7 +483,7 @@ async function getNextMovieListImdbDifferenceChunk(
 	};
 }
 
-async function updateMovieListImdbDifferenceChunk(
+export async function updateMovieListImdbDifferenceChunk(
 	env: Env,
 	imdbSource: MovieListImdbSource,
 	firstTmdbIdExclusive: number,
@@ -493,7 +496,7 @@ async function updateMovieListImdbDifferenceChunk(
 		     imdb_vote_count = imdb.num_votes,
 		     last_refreshed_at = CURRENT_TIMESTAMP
 		 FROM tmdb_movies_staging AS tmdb
-		 JOIN ${imdbSql.tableName} AS imdb
+		 CROSS JOIN ${imdbSql.tableName} AS imdb
 		   ON imdb.imdb_id = tmdb.imdb_id
 		  AND ${imdbSql.predicate}
 		 WHERE movie.tmdb_id = tmdb.tmdb_id
