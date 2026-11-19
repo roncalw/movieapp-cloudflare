@@ -30,6 +30,8 @@ import {
 } from "../jobs/importJobDependencies";
 import type { Env } from "../shared/types";
 import { logEvent } from "../shared/logging";
+import { countMovieListRanges, countMovieListPopularityDifferences } from "./movieListDifferenceCounts";
+import { readWithD1OverloadRetry, waitAfterD1Overload } from "../shared/d1Overload";
 import { enqueueMovieListPopularityQueueWork } from "./movieListBuildQueue";
 
 type MovieListBuildReadiness = {
@@ -247,56 +249,31 @@ async function cleanupOldImdbStagingRuns(
 	};
 }
 
-async function getMovieListBuildReadiness(
+export async function getMovieListBuildReadiness(
 	env: Env,
 	changedAfter: string | null,
 	imdbSource: MovieListImdbSource,
 ): Promise<MovieListBuildReadiness> {
+	// Every TMDb record contributes to these counts. Compute the categories in
+	// one pass instead of repeatedly scanning the same large staging table.
+	const row = await readWithD1OverloadRetry(() => env.DB.prepare(
+		`SELECT COUNT(*) AS tmdbRows,
+		 COUNT(CASE WHEN tmdb_enriched_at IS NULL AND tmdb_enrichment_error IS NULL THEN 1 END) AS tmdbRowsMissingEnrichment,
+		 COUNT(CASE WHEN tmdb_enrichment_error IS NOT NULL THEN 1 END) AS tmdbTerminalErrorRows,
+		 COUNT(CASE WHEN tmdb_enriched_at IS NOT NULL
+		   AND tmdb_enrichment_error IS NULL
+		   AND poster_path IS NOT NULL AND poster_path <> ''
+		   AND (? IS NULL OR imported_at > ? OR tmdb_enriched_at > ?)
+		   THEN 1 END) AS movieListCandidateRows
+		 FROM tmdb_movies_staging`,
+	).bind(changedAfter, changedAfter, changedAfter).first<Omit<MovieListBuildReadiness, "imdbRows">>());
 	const imdbSql = getImdbSourceJoinSql(imdbSource);
-	const row = await env.DB.prepare(
-		`SELECT
-		    (SELECT COUNT(*) FROM tmdb_movies_staging) AS tmdbRows,
-		    (
-		      SELECT COUNT(*)
-		      FROM ${imdbSql.tableName} AS imdb
-		      WHERE ${imdbSql.predicate}
-		    ) AS imdbRows,
-		    (
-		      SELECT COUNT(*)
-		      FROM tmdb_movies_staging
-		      WHERE tmdb_enriched_at IS NULL
-		        AND tmdb_enrichment_error IS NULL
-		    ) AS tmdbRowsMissingEnrichment,
-		    (
-		      SELECT COUNT(*)
-		      FROM tmdb_movies_staging
-		      WHERE tmdb_enrichment_error IS NOT NULL
-		    ) AS tmdbTerminalErrorRows,
-		    (
-		      SELECT COUNT(*)
-		      FROM tmdb_movies_staging AS tmdb
-		      WHERE tmdb.tmdb_enriched_at IS NOT NULL
-		        AND tmdb.tmdb_enrichment_error IS NULL
-		        AND tmdb.poster_path IS NOT NULL
-		        AND tmdb.poster_path <> ''
-		        AND (
-		          ? IS NULL
-		          OR tmdb.imported_at > ?
-		          OR tmdb.tmdb_enriched_at > ?
-		        )
-		    ) AS movieListCandidateRows`,
-	)
-		.bind(
-			...imdbSql.bindings,
-			changedAfter,
-			changedAfter,
-			changedAfter,
-		)
-		.first<MovieListBuildReadiness>();
-
+	const imdb = await readWithD1OverloadRetry(() => env.DB.prepare(
+		`SELECT COUNT(*) AS imdbRows FROM ${imdbSql.tableName} AS imdb WHERE ${imdbSql.predicate}`,
+	).bind(...imdbSql.bindings).first<{ imdbRows: number }>());
 	return {
 		tmdbRows: row?.tmdbRows ?? 0,
-		imdbRows: row?.imdbRows ?? 0,
+		imdbRows: imdb?.imdbRows ?? 0,
 		tmdbRowsMissingEnrichment: row?.tmdbRowsMissingEnrichment ?? 0,
 		tmdbTerminalErrorRows: row?.tmdbTerminalErrorRows ?? 0,
 		movieListCandidateRows: row?.movieListCandidateRows ?? 0,
@@ -419,26 +396,20 @@ async function upsertMovieListItemsChunk(
 		.run();
 }
 
-async function getMovieListImdbDifferenceCount(
-	env: Env,
-	imdbSource: MovieListImdbSource,
-) {
+export async function getMovieListImdbDifferenceCount(env: Env, imdbSource: MovieListImdbSource) {
 	const imdbSql = getImdbSourceJoinSql(imdbSource);
-	const row = await env.DB.prepare(
-		`SELECT COUNT(*) AS candidateRows
-		 FROM movie_list_items AS movie
-		 JOIN tmdb_movies_staging AS tmdb
-		   ON tmdb.tmdb_id = movie.tmdb_id
-		 JOIN ${imdbSql.tableName} AS imdb
-		   ON imdb.imdb_id = tmdb.imdb_id
-		  AND ${imdbSql.predicate}
-		 WHERE movie.imdb_rating IS NOT imdb.average_rating
-		    OR movie.imdb_vote_count IS NOT imdb.num_votes`,
-	)
-		.bind(...imdbSql.bindings)
-		.first<{ candidateRows: number }>();
-
-	return row?.candidateRows ?? 0;
+	return countMovieListRanges(env, async (after, through) => {
+		const row = await env.DB.prepare(
+			`SELECT COUNT(*) AS candidateRows
+			 FROM movie_list_items AS movie
+			 CROSS JOIN tmdb_movies_staging AS tmdb ON tmdb.tmdb_id = movie.tmdb_id
+			 CROSS JOIN ${imdbSql.tableName} AS imdb
+			 ON imdb.imdb_id = tmdb.imdb_id AND ${imdbSql.predicate}
+			 WHERE movie.tmdb_id > ? AND movie.tmdb_id <= ?
+			 AND (movie.imdb_rating IS NOT imdb.average_rating OR movie.imdb_vote_count IS NOT imdb.num_votes)`,
+		).bind(...imdbSql.bindings, after, through).first<{ candidateRows: number }>();
+		return row?.candidateRows ?? 0;
+	});
 }
 
 // Keep the movie-ID range first in the join order. Otherwise SQLite can start
@@ -450,37 +421,41 @@ export async function getNextMovieListImdbDifferenceChunk(
 	lastTmdbId: number,
 ) {
 	const imdbSql = getImdbSourceJoinSql(imdbSource);
-	const row = await env.DB.prepare(
-		`SELECT COUNT(*) AS chunkRows,
-		        MAX(tmdb_id) AS lastTmdbId
-		 FROM (
-		   SELECT movie.tmdb_id
-		   FROM movie_list_items AS movie
-		   CROSS JOIN tmdb_movies_staging AS tmdb
-		     ON tmdb.tmdb_id = movie.tmdb_id
-		   CROSS JOIN ${imdbSql.tableName} AS imdb
-		     ON imdb.imdb_id = tmdb.imdb_id
-		    AND ${imdbSql.predicate}
-		   WHERE movie.tmdb_id > ?
-		     AND (
-		       movie.imdb_rating IS NOT imdb.average_rating
-		       OR movie.imdb_vote_count IS NOT imdb.num_votes
-		     )
-		   ORDER BY movie.tmdb_id
-		   LIMIT ?
-		 )`,
-	)
-		.bind(
-			...imdbSql.bindings,
-			lastTmdbId,
-			MOVIE_LIST_BUILD_IMDB_UPDATE_CHUNK_ROWS,
+	const maximum = await readWithD1OverloadRetry(() => env.DB.prepare(
+		"SELECT COALESCE(MAX(tmdb_id), 0) AS maxTmdbId FROM movie_list_items",
+	).first<{ maxTmdbId: number }>());
+	for (let after = lastTmdbId; after < (maximum?.maxTmdbId ?? 0); after += 25_000) {
+		const row = await readWithD1OverloadRetry(() => env.DB.prepare(
+			`SELECT COUNT(*) AS chunkRows,
+			        MAX(tmdb_id) AS lastTmdbId
+			 FROM (
+			   SELECT movie.tmdb_id
+			   FROM movie_list_items AS movie
+			   CROSS JOIN tmdb_movies_staging AS tmdb
+			     ON tmdb.tmdb_id = movie.tmdb_id
+			   CROSS JOIN ${imdbSql.tableName} AS imdb
+			     ON imdb.imdb_id = tmdb.imdb_id
+			    AND ${imdbSql.predicate}
+			   WHERE movie.tmdb_id > ? AND movie.tmdb_id <= ?
+			     AND (
+			       movie.imdb_rating IS NOT imdb.average_rating
+			       OR movie.imdb_vote_count IS NOT imdb.num_votes
+			     )
+			   ORDER BY movie.tmdb_id
+			   LIMIT ?
+			 )`,
 		)
-		.first<MovieListBuildChunk>();
+			.bind(
+				...imdbSql.bindings,
+				after,
+				after + 25_000,
+				MOVIE_LIST_BUILD_IMDB_UPDATE_CHUNK_ROWS,
+			)
+			.first<MovieListBuildChunk>());
 
-	return {
-		chunkRows: row?.chunkRows ?? 0,
-		lastTmdbId: row?.lastTmdbId ?? null,
-	};
+		if (row && row.chunkRows > 0) return row;
+	}
+	return { chunkRows: 0, lastTmdbId: null };
 }
 
 export async function updateMovieListImdbDifferenceChunk(
@@ -490,31 +465,56 @@ export async function updateMovieListImdbDifferenceChunk(
 	lastTmdbIdInclusive: number,
 ) {
 	const imdbSql = getImdbSourceJoinSql(imdbSource);
-	const updateResult = await env.DB.prepare(
-		`UPDATE movie_list_items AS movie
-		 SET imdb_rating = imdb.average_rating,
-		     imdb_vote_count = imdb.num_votes,
-		     last_refreshed_at = CURRENT_TIMESTAMP
-		 FROM tmdb_movies_staging AS tmdb
-		 CROSS JOIN ${imdbSql.tableName} AS imdb
-		   ON imdb.imdb_id = tmdb.imdb_id
-		  AND ${imdbSql.predicate}
-		 WHERE movie.tmdb_id = tmdb.tmdb_id
-		   AND movie.tmdb_id > ?
-		   AND movie.tmdb_id <= ?
-		   AND (
-		     movie.imdb_rating IS NOT imdb.average_rating
-		     OR movie.imdb_vote_count IS NOT imdb.num_votes
-		   )`,
-	)
-		.bind(
-			...imdbSql.bindings,
-			firstTmdbIdExclusive,
-			lastTmdbIdInclusive,
-		)
-		.run();
+	const readRemaining = async () => {
+		const row = await readWithD1OverloadRetry(() => env.DB.prepare(
+			`SELECT COUNT(*) AS candidateRows FROM movie_list_items AS movie
+			 CROSS JOIN tmdb_movies_staging AS tmdb ON tmdb.tmdb_id = movie.tmdb_id
+			 CROSS JOIN ${imdbSql.tableName} AS imdb
+			 ON imdb.imdb_id = tmdb.imdb_id AND ${imdbSql.predicate}
+			 WHERE movie.tmdb_id > ? AND movie.tmdb_id <= ?
+			 AND (movie.imdb_rating IS NOT imdb.average_rating OR movie.imdb_vote_count IS NOT imdb.num_votes)`,
+		).bind(...imdbSql.bindings, firstTmdbIdExclusive, lastTmdbIdInclusive).first<{candidateRows: number}>());
+		return row?.candidateRows ?? 0;
+	};
+	const initialDifferences = await readRemaining();
+	if (initialDifferences === 0) return 0;
+	let remaining = initialDifferences;
+	for (let attempt = 0; ; attempt++) {
+		try {
+			const updateResult = await env.DB.prepare(
+				`UPDATE movie_list_items AS movie
+				 SET imdb_rating = imdb.average_rating,
+				     imdb_vote_count = imdb.num_votes,
+				     last_refreshed_at = CURRENT_TIMESTAMP
+				 FROM tmdb_movies_staging AS tmdb
+				 CROSS JOIN ${imdbSql.tableName} AS imdb
+				   ON imdb.imdb_id = tmdb.imdb_id
+				  AND ${imdbSql.predicate}
+				 WHERE movie.tmdb_id = tmdb.tmdb_id
+				   AND movie.tmdb_id > ?
+				   AND movie.tmdb_id <= ?
+				   AND (
+				     movie.imdb_rating IS NOT imdb.average_rating
+				     OR movie.imdb_vote_count IS NOT imdb.num_votes
+				   )`,
+			)
+				.bind(
+					...imdbSql.bindings,
+					firstTmdbIdExclusive,
+					lastTmdbIdInclusive,
+				)
+				.run();
 
-	return updateResult.meta.changes;
+			return initialDifferences - remaining + updateResult.meta.changes;
+		} catch (error) {
+			if (attempt >= 2 || !(await waitAfterD1Overload(error))) throw error;
+			// Reconcile the database before retrying this specific assignment. If the
+			// write committed before its error response, matching rows are already done;
+			// the difference predicate prevents rewriting them or counting them twice.
+			remaining = await readRemaining();
+			if (remaining === 0) return initialDifferences;
+		}
+	}
 }
 
 async function synchronizeMovieListImdbValues(
@@ -615,22 +615,8 @@ async function synchronizeMovieListImdbValues(
 	};
 }
 
-async function getMovieListPopularityDifferenceCount(
-	env: Env,
-	popularityRun: ImportJobRunRow,
-) {
-	const row = await env.DB.prepare(
-		`SELECT COUNT(*) AS candidateRows
-		 FROM movie_list_items AS movie
-		 JOIN tmdb_movie_popularity_staging AS popularity
-		   ON popularity.load_run_id = ?
-		  AND popularity.tmdb_id = movie.tmdb_id
-		 WHERE movie.popularity IS NOT popularity.popularity`,
-	)
-		.bind(popularityRun.job_run_id)
-		.first<{ candidateRows: number }>();
-
-	return row?.candidateRows ?? 0;
+async function getMovieListPopularityDifferenceCount(env: Env, popularityRun: ImportJobRunRow) {
+	return countMovieListPopularityDifferences(env, popularityRun.job_run_id);
 }
 
 async function getNextMovieListPopularityDifferenceChunk(
@@ -849,6 +835,7 @@ export async function rebuildMovieListItems(
 	let trackedImdbUpdatedRows = 0;
 	let trackedPopularityUpdatedRows = 0;
 	let releaseLockOnExit = true;
+	let phase = "dependencies";
 
 	try {
 		logEvent("movie-list-build-start", {
@@ -1041,12 +1028,14 @@ export async function rebuildMovieListItems(
 			return result;
 		}
 
+		phase = "readiness";
 		const readiness = await getMovieListBuildReadiness(
 			env,
 			lastSuccessfulBuildEndedAt,
 			imdbSource,
 		);
 
+		phase = "potential-load-check";
 		const potentialLoadCheck = await checkMovieListPotentialLoadCounts(
 			env,
 			trigger,
@@ -1080,8 +1069,10 @@ export async function rebuildMovieListItems(
 			return result;
 		}
 
+		phase = "genre-promotion";
 		const genrePromotion = await promotePendingMovieGenres(env, trigger);
 
+		phase = "metadata-update";
 		let lastTmdbId = 0;
 		let upsertedRows = 0;
 		let nextProgressLogAt = MOVIE_LIST_BUILD_PROGRESS_EVERY_ROWS;
@@ -1141,6 +1132,7 @@ export async function rebuildMovieListItems(
 			}
 		}
 
+		phase = "imdb-sync";
 		const imdbSync = await synchronizeMovieListImdbValues(
 			env,
 			jobRunId,
@@ -1154,6 +1146,7 @@ export async function rebuildMovieListItems(
 			},
 		);
 
+		phase = "popularity-sync";
 		if (options.queuePopularitySync) {
 			const popularityCandidateRows =
 				await getMovieListPopularityDifferenceCount(env, popularityRun);
@@ -1285,6 +1278,9 @@ export async function rebuildMovieListItems(
 			currentCountSnapshot,
 		};
 	} catch (error) {
+		// An overloaded database can reject the failure record too. Let its
+		// resource window recover before recording the error and releasing the lock.
+		await waitAfterD1Overload(error);
 		const lastError =
 			error instanceof Error ? error.message : "Movie list build failed.";
 
@@ -1293,6 +1289,8 @@ export async function rebuildMovieListItems(
 			trigger,
 			status: "cancelled",
 			reason: "movie_list_build_error",
+			phase,
+			errorStack: error instanceof Error ? error.stack : null,
 			dependencyRunDate,
 			error: lastError,
 			upsertedRows: trackedUpsertedRows,

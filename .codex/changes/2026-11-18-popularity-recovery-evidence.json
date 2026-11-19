@@ -1,0 +1,2952 @@
+{
+  "audit": {
+    "kind": "exact-run-cross-date-recovery",
+    "pipelineDate": "2026-11-15",
+    "checkedAt": "2026-11-18T06:41:14.132705+00:00",
+    "issueCount": 0,
+    "issues": [],
+    "checkedJobs": {
+      "imdb-ratings": {
+        "job_run_id": "imdb-ratings-cron-1794704417615-d37a6762-84ff-491e-b1a3-a312f30a721d",
+        "job_name": "imdb-ratings",
+        "status": "complete",
+        "trigger": "cron",
+        "selected_count": 1732170,
+        "queued_count": 1732170,
+        "processed_count": 1732170,
+        "updated_count": 1732169,
+        "error_count": 0,
+        "provider_rows_inserted": 0,
+        "started_at": "2026-11-15 01:00:17",
+        "last_progress_at": "2026-11-15 01:21:34",
+        "ended_at": "2026-11-15 01:21:34",
+        "duration_ms": 1276999,
+        "last_error": null,
+        "result_json": {
+          "jobRunId": "imdb-ratings-cron-1794704417615-d37a6762-84ff-491e-b1a3-a312f30a721d",
+          "trigger": "cron",
+          "rowsSeen": 1732169,
+          "rowsQueued": 1732169,
+          "queueMessageCount": 69287,
+          "queueSendBatchCount": 693,
+          "rowsPerMessage": 25,
+          "messagesPerSendBatch": 100,
+          "isFullImport": true,
+          "sourceLastModified": "Sat, 14 Nov 2026 00:43:20 GMT",
+          "sourceContentLength": 8753316,
+          "enqueueDurationMs": 59967,
+          "stagedRows": 1732169,
+          "movieListOverlapRows": 412420,
+          "previousCompletedFullRunRows": 1729742,
+          "previousRunRatio": 1.0014030994217635,
+          "validationIssueCount": 0,
+          "validationIssues": [],
+          "validationCompletedAt": "2026-11-15T01:21:34.519Z",
+          "notificationEmailMessageId": "movieapp-1794705694751-f832a1ee-e43a-499c-b32e-4874b11d82e1@codefest.com",
+          "notificationEmailSmtpReply": "250 Queued (1.408 seconds)"
+        },
+        "notification_sent_at": "2026-11-15 01:21:36",
+        "notification_error": null
+      },
+      "tmdb-primary": {
+        "job_run_id": "tmdb-primary-cron-1794711617707-a16781a5-b416-476f-908a-80f6199de16c",
+        "job_name": "tmdb-primary",
+        "status": "complete",
+        "trigger": "cron",
+        "selected_count": 1106,
+        "queued_count": 0,
+        "processed_count": 1106,
+        "updated_count": 1106,
+        "error_count": 0,
+        "provider_rows_inserted": 0,
+        "started_at": "2026-11-15 03:00:17",
+        "last_progress_at": "2026-11-15 03:00:36",
+        "ended_at": "2026-11-15 03:00:36",
+        "duration_ms": 19000,
+        "last_error": null,
+        "result_json": {
+          "jobRunId": "tmdb-primary-cron-1794711617707-a16781a5-b416-476f-908a-80f6199de16c",
+          "beginDate": "2026-11-08",
+          "endDate": "2026-11-15",
+          "pagesRead": 56,
+          "rowsSeen": 1106,
+          "rowsUpserted": 1106,
+          "rowsInserted": 948,
+          "totalPagesSeen": 56,
+          "tmdbDiscoverMaxPage": 500,
+          "windowsLoaded": 1,
+          "windowsSplit": 0,
+          "pendingWindows": 0,
+          "stoppedWindow": null,
+          "stopReason": "end_of_windows",
+          "notificationEmailMessageId": "movieapp-1794711636765-17998f31-583f-4cda-bf8b-21dd3b6cd1a9@codefest.com",
+          "notificationEmailSmtpReply": "250 Queued (1.280 seconds)"
+        },
+        "notification_sent_at": "2026-11-15 03:00:40",
+        "notification_error": null
+      },
+      "tmdb-new-movie-details": {
+        "job_run_id": "tmdb-new-movie-details-cron-1794718817490-66148116-b5b0-4d75-ac82-d5b61b1a137c",
+        "job_name": "tmdb-new-movie-details",
+        "status": "complete",
+        "trigger": "cron",
+        "selected_count": 948,
+        "queued_count": 948,
+        "processed_count": 948,
+        "updated_count": 948,
+        "error_count": 0,
+        "provider_rows_inserted": 0,
+        "started_at": "2026-11-15 05:00:18",
+        "last_progress_at": "2026-11-15 05:01:01",
+        "ended_at": "2026-11-15 05:01:01",
+        "duration_ms": 43000,
+        "last_error": null,
+        "result_json": {
+          "trigger": "cron",
+          "primaryJobRunId": "tmdb-primary-cron-1794711617707-a16781a5-b416-476f-908a-80f6199de16c",
+          "selected": 948,
+          "rowsQueued": 948,
+          "messagesQueued": 10,
+          "jobRunId": "tmdb-new-movie-details-cron-1794718817490-66148116-b5b0-4d75-ac82-d5b61b1a137c",
+          "startedAt": "2026-11-15T05:00:17.490Z",
+          "endedAt": "2026-11-15T05:00:19.122Z",
+          "durationMs": 1632,
+          "notificationEmailMessageId": "movieapp-1794718861963-3f9af891-5d60-4f89-aee6-a557c2852cee@codefest.com",
+          "notificationEmailSmtpReply": "250 Queued (1.216 seconds)"
+        },
+        "notification_sent_at": "2026-11-15 05:01:03",
+        "notification_error": null
+      },
+      "tmdb-popularity-refresh": {
+        "job_run_id": "tmdb-popularity-refresh-manual-1794976083420-077c3057-91bf-424a-8214-2e4c4fa406ee",
+        "job_name": "tmdb-popularity-refresh",
+        "status": "complete",
+        "trigger": "manual",
+        "selected_count": 1276904,
+        "queued_count": 1276904,
+        "processed_count": 1276904,
+        "updated_count": 1276903,
+        "error_count": 0,
+        "provider_rows_inserted": 0,
+        "started_at": "2026-11-18 04:28:03",
+        "last_progress_at": "2026-11-18 05:03:41",
+        "ended_at": "2026-11-18 05:03:41",
+        "duration_ms": 2137999,
+        "last_error": null,
+        "result_json": {
+          "jobRunId": "tmdb-popularity-refresh-manual-1794976083420-077c3057-91bf-424a-8214-2e4c4fa406ee",
+          "trigger": "manual",
+          "requestedSourceDate": "2026-11-18",
+          "sourceDate": "2026-11-17",
+          "sourceAgeDays": 1,
+          "sourceUrl": "https://files.tmdb.org/p/exports/movie_ids_11_17_2026.json.gz",
+          "usedFallback": true,
+          "downloadAttempt": 1,
+          "sourceLastModified": "Tue, 17 Nov 2026 07:17:15 GMT",
+          "sourceContentLength": 28344247,
+          "linesSeen": 1276903,
+          "acceptedRows": 1276903,
+          "queueMessageCount": 51077,
+          "queueSendBatchCount": 511,
+          "rowsPerMessage": 25,
+          "messagesPerSendBatch": 100,
+          "enqueueDurationMs": 67064,
+          "startedAt": "2026-11-18T04:28:03.312Z",
+          "enqueueEndedAt": "2026-11-18T04:29:10.376Z",
+          "stagedRows": 1276903,
+          "movieListRows": 825844,
+          "overlapRows": 818438,
+          "overlapRatio": 0.9910322046294457,
+          "previousCompletedRunRows": 1267222,
+          "previousRunRatio": 1.0076395453993066,
+          "validationIssueCount": 0,
+          "validationIssues": [],
+          "validationCompletedAt": "2026-11-18T05:03:41.561Z",
+          "notificationEmailMessageId": "movieapp-1794978221791-2e4e680c-647c-4144-9f0d-15f92b340275@codefest.com",
+          "notificationEmailSmtpReply": "250 Queued (1.216 seconds)"
+        },
+        "notification_sent_at": "2026-11-18 05:03:43",
+        "notification_error": null
+      },
+      "movie-list-build": {
+        "job_run_id": "movie-list-build-manual-1794979386070-6fdfd7d9-fe5b-41ed-8808-726ded6700a6",
+        "job_name": "movie-list-build",
+        "status": "complete",
+        "trigger": "manual",
+        "selected_count": 893952,
+        "queued_count": 893952,
+        "processed_count": 893952,
+        "updated_count": 893952,
+        "error_count": 0,
+        "provider_rows_inserted": 0,
+        "started_at": "2026-11-18 05:23:06",
+        "last_progress_at": "2026-11-18 05:52:11",
+        "ended_at": "2026-11-18 05:52:11",
+        "duration_ms": 1744999,
+        "last_error": null,
+        "result_json": {
+          "jobRunId": "movie-list-build-manual-1794979386070-6fdfd7d9-fe5b-41ed-8808-726ded6700a6",
+          "trigger": "manual",
+          "executionMode": "queued-popularity-sync",
+          "movieListCount": 827388,
+          "dependencyRunDate": "2026-11-15",
+          "lastSuccessfulBuildEndedAt": "2026-11-01 10:09:15",
+          "insertChunkRows": 10000,
+          "imdbUpdateChunkRows": 1000,
+          "popularityTmdbIdRange": 10000,
+          "upsertedRows": 1717,
+          "imdbSourceJobRunId": "imdb-ratings-cron-1794704417615-d37a6762-84ff-491e-b1a3-a312f30a721d",
+          "imdbSourceMode": "run-separated",
+          "imdbRunWasExplicit": true,
+          "imdbSourceStartedAt": "2026-11-15 01:00:17",
+          "imdbSourceEndedAt": "2026-11-15 01:21:34",
+          "imdbSync": {
+            "candidateRows": 73970,
+            "updatedRows": 73970,
+            "remainingRows": 0,
+            "lastTmdbId": 1814027
+          },
+          "imdbStagingCleanup": {
+            "skipped": false,
+            "skipReason": null,
+            "selectedRunId": "imdb-ratings-cron-1794704417615-d37a6762-84ff-491e-b1a3-a312f30a721d",
+            "previousAppliedRunId": "imdb-ratings-cron-1793494827908-a5b76584-0f38-478f-9f72-1bd3c617689b",
+            "deletedRows": 3454846,
+            "executionMode": "queued-ranges"
+          },
+          "popularitySourceJobRunId": "tmdb-popularity-refresh-manual-1794976083420-077c3057-91bf-424a-8214-2e4c4fa406ee",
+          "popularitySourceStartedAt": "2026-11-18 04:28:03",
+          "popularitySourceEndedAt": "2026-11-18 05:03:41",
+          "popularityRunWasExplicit": true,
+          "popularitySync": {
+            "candidateRows": 818265,
+            "updatedRows": 818265,
+            "remainingRows": 0,
+            "lastTmdbId": 1828066
+          },
+          "popularityStagingCleanup": {
+            "selectedRunId": "tmdb-popularity-refresh-manual-1794976083420-077c3057-91bf-424a-8214-2e4c4fa406ee",
+            "previousAppliedRunId": "tmdb-popularity-refresh-cron-1793516428217-8ac37c47-7393-49ff-ac43-daff31810955",
+            "deletedRows": 3811416,
+            "executionMode": "queued-ranges"
+          },
+          "deletedRows": 0,
+          "genrePromotion": {
+            "jobRunId": "movie-genres-promote-manual-1794979415906-7204b552-aa67-4a71-af4e-b54fb320b8e1",
+            "pendingMovieCount": 0,
+            "pendingGenreCount": 0,
+            "durationMs": 203
+          },
+          "readiness": {
+            "tmdbRows": 1031568,
+            "imdbRows": 1732169,
+            "tmdbRowsMissingEnrichment": 0,
+            "tmdbTerminalErrorRows": 50,
+            "movieListCandidateRows": 1717
+          },
+          "currentCountSnapshot": {
+            "jobRunId": "movie-list-current-count-snapshot-manual-1794981128154-db5d6c6c-5b38-4875-9c42-1c920663c18d",
+            "loadDate": "2026-11-18",
+            "counts": {
+              "count": 827388,
+              "imdbRatingCount": 413698,
+              "imdbVoteCount": 413698,
+              "releaseDateCount": 827387,
+              "certificationCount": 82017,
+              "popularityCount": 827388,
+              "genreCount": 1247094,
+              "genrePerMovieCount": 807042,
+              "watchProviderCount": 198564,
+              "watchProviderPerMovieCount": 89008,
+              "adsSupportedMovieCount": 76751,
+              "totalAvailabilityRelationshipCount": 275315,
+              "availabilityPerMovieCount": 121174
+            },
+            "durationMs": 1540
+          },
+          "startedAt": "2026-11-18T05:23:06.070Z",
+          "endedAt": "2026-11-18T05:52:11.627Z",
+          "durationMs": 1745557,
+          "notificationEmailMessageId": "movieapp-1794981131831-5b20e5e4-48b0-48f3-a4c0-7ab760bbdd30@codefest.com",
+          "notificationEmailSmtpReply": "250 Queued (1.088 seconds)"
+        },
+        "notification_sent_at": "2026-11-18 05:52:13",
+        "notification_error": null
+      },
+      "movie-list-potential-load-check": {
+        "job_run_id": "movie-list-potential-load-check-manual-1794979388077-be37ec36-ea1c-4549-bb02-1ac3ee2c8aa6",
+        "job_name": "movie-list-potential-load-check",
+        "status": "complete",
+        "trigger": "manual",
+        "selected_count": 827386,
+        "queued_count": 0,
+        "processed_count": 827386,
+        "updated_count": 827386,
+        "error_count": 0,
+        "provider_rows_inserted": 0,
+        "started_at": "2026-11-18 05:23:07",
+        "last_progress_at": "2026-11-18 05:23:32",
+        "ended_at": "2026-11-18 05:23:32",
+        "duration_ms": 24999,
+        "last_error": null,
+        "result_json": {
+          "jobRunId": "movie-list-potential-load-check-manual-1794979388077-be37ec36-ea1c-4549-bb02-1ac3ee2c8aa6",
+          "loadDate": "2026-11-18",
+          "thresholdSourceLoadDate": "2026-11-18",
+          "threshold": 1,
+          "watchProviderThreshold": 10,
+          "ccCounts": {
+            "count": 827388,
+            "imdbRatingCount": 413237,
+            "imdbVoteCount": 413237,
+            "releaseDateCount": 827387,
+            "certificationCount": 82017,
+            "popularityCount": 827388,
+            "genreCount": 1247094,
+            "genrePerMovieCount": 807042,
+            "watchProviderCount": 198564,
+            "watchProviderPerMovieCount": 89008,
+            "adsSupportedMovieCount": 76751,
+            "totalAvailabilityRelationshipCount": 275315,
+            "availabilityPerMovieCount": 121174
+          },
+          "plCounts": {
+            "count": 827386,
+            "imdbRatingCount": 409468,
+            "imdbVoteCount": 409468,
+            "releaseDateCount": 827385,
+            "certificationCount": 82017,
+            "popularityCount": 827386,
+            "genreCount": 1247094,
+            "genrePerMovieCount": 807042,
+            "watchProviderCount": 198564,
+            "watchProviderPerMovieCount": 89008,
+            "adsSupportedMovieCount": 76751,
+            "totalAvailabilityRelationshipCount": 275315,
+            "availabilityPerMovieCount": 121174
+          },
+          "drops": [],
+          "jobStoppedReason": null,
+          "shouldStopMovieListBuild": false,
+          "durationMs": 25430,
+          "notificationEmailMessageId": "movieapp-1794979413614-e6d3d6ee-5d90-40c4-982b-826370702ecb@codefest.com",
+          "notificationEmailSmtpReply": "250 Queued (1.216 seconds)"
+        },
+        "notification_sent_at": "2026-11-18 05:23:35",
+        "notification_error": null
+      },
+      "movie-genres-promote": {
+        "job_run_id": "movie-genres-promote-manual-1794979415906-7204b552-aa67-4a71-af4e-b54fb320b8e1",
+        "job_name": "movie-genres-promote",
+        "status": "complete",
+        "trigger": "manual",
+        "selected_count": 0,
+        "queued_count": 0,
+        "processed_count": 0,
+        "updated_count": 0,
+        "error_count": 0,
+        "provider_rows_inserted": 0,
+        "started_at": "2026-11-18 05:23:35",
+        "last_progress_at": "2026-11-18 05:23:35",
+        "ended_at": "2026-11-18 05:23:35",
+        "duration_ms": 0,
+        "last_error": null,
+        "result_json": {
+          "jobRunId": "movie-genres-promote-manual-1794979415906-7204b552-aa67-4a71-af4e-b54fb320b8e1",
+          "pendingMovieCount": 0,
+          "pendingGenreCount": 0,
+          "durationMs": 203,
+          "notificationEmailMessageId": "movieapp-1794979416216-ff5e2170-0bdc-4f26-9291-4c7ef2ffa804@codefest.com",
+          "notificationEmailSmtpReply": "250 Queued (1.152 seconds)"
+        },
+        "notification_sent_at": "2026-11-18 05:23:38",
+        "notification_error": null
+      },
+      "movie-list-current-count-snapshot": {
+        "job_run_id": "movie-list-current-count-snapshot-manual-1794981128154-db5d6c6c-5b38-4875-9c42-1c920663c18d",
+        "job_name": "movie-list-current-count-snapshot",
+        "status": "complete",
+        "trigger": "manual",
+        "selected_count": 827388,
+        "queued_count": 0,
+        "processed_count": 827388,
+        "updated_count": 827388,
+        "error_count": 0,
+        "provider_rows_inserted": 0,
+        "started_at": "2026-11-18 05:52:07",
+        "last_progress_at": "2026-11-18 05:52:08",
+        "ended_at": "2026-11-18 05:52:08",
+        "duration_ms": 999,
+        "last_error": null,
+        "result_json": {
+          "jobRunId": "movie-list-current-count-snapshot-manual-1794981128154-db5d6c6c-5b38-4875-9c42-1c920663c18d",
+          "loadDate": "2026-11-18",
+          "counts": {
+            "count": 827388,
+            "imdbRatingCount": 413698,
+            "imdbVoteCount": 413698,
+            "releaseDateCount": 827387,
+            "certificationCount": 82017,
+            "popularityCount": 827388,
+            "genreCount": 1247094,
+            "genrePerMovieCount": 807042,
+            "watchProviderCount": 198564,
+            "watchProviderPerMovieCount": 89008,
+            "adsSupportedMovieCount": 76751,
+            "totalAvailabilityRelationshipCount": 275315,
+            "availabilityPerMovieCount": 121174
+          },
+          "durationMs": 1540,
+          "notificationEmailMessageId": "movieapp-1794981129913-bb6dc885-4610-421e-9f27-e13a2577a30e@codefest.com",
+          "notificationEmailSmtpReply": "250 Queued (1.280 seconds)"
+        },
+        "notification_sent_at": "2026-11-18 05:52:11",
+        "notification_error": null
+      },
+      "cache-warm-search": {
+        "job_run_id": "cache-warm-search-manual-1794981309545-8edd42dc-0430-46aa-8f77-8f7ced885826",
+        "job_name": "cache-warm-search",
+        "status": "complete",
+        "trigger": "manual",
+        "selected_count": 3024,
+        "queued_count": 3024,
+        "processed_count": 3024,
+        "updated_count": 6377,
+        "error_count": 0,
+        "provider_rows_inserted": 0,
+        "started_at": "2026-11-18 05:55:09",
+        "last_progress_at": "2026-11-18 06:40:20",
+        "ended_at": "2026-11-18 06:40:20",
+        "duration_ms": 2710999,
+        "last_error": null,
+        "result_json": {
+          "jobRunId": "cache-warm-search-manual-1794981309545-8edd42dc-0430-46aa-8f77-8f7ced885826",
+          "trigger": "manual",
+          "selectedGenreKey": null,
+          "selectedGenreCount": 18,
+          "selectedEntryCount": 3024,
+          "pageLimit": 10,
+          "selectedGenres": [
+            "action",
+            "adventure",
+            "animation",
+            "comedy",
+            "crime",
+            "documentary",
+            "drama",
+            "family",
+            "fantasy",
+            "history",
+            "horror",
+            "music",
+            "mystery",
+            "romance",
+            "scifi",
+            "thriller",
+            "war",
+            "western"
+          ],
+          "sourceKind": null,
+          "providerRefreshJobRunId": null,
+          "providerPromotionJobRunId": null,
+          "pageCount": 6377,
+          "firstRequestCount": 6377,
+          "retryRequestCount": 6377,
+          "hitCount": 6377,
+          "missCount": 6377,
+          "retryHitCount": 6377,
+          "errorCount": 0,
+          "lastGenreKey": "western",
+          "lastEntryName": "western-all-streamers-vote25000",
+          "lastError": null,
+          "notificationEmailMessageId": "movieapp-1794984021152-92c61532-abfe-4a1f-a0d1-4710288b0349@codefest.com",
+          "notificationEmailSmtpReply": "250 Queued (1.152 seconds)"
+        },
+        "notification_sent_at": "2026-11-18 06:40:22",
+        "notification_error": null
+      }
+    },
+    "activeJobs": []
+  },
+  "liveVerification": {
+    "provider": {
+      "result": [
+        {
+          "results": [
+            {
+              "live_provider_rows": 275315,
+              "latest_provider_promotion": "2026-11-17 21:22:19"
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 135.9585
+            },
+            "duration": 135.9585,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 275315,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        },
+        {
+          "results": [
+            {
+              "provider_change_rows": 2717
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 0.8064
+            },
+            "duration": 0.8064,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 2717,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "movie_bounds": {
+      "result": [
+        {
+          "results": [
+            {
+              "movie_count": 827388,
+              "max_id": 1826145
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 64.5425
+            },
+            "duration": 64.5425,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 827388,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "popularity_0": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 223.3296
+            },
+            "duration": 223.3296,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 122112,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "imdb_0": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 381.231
+            },
+            "duration": 381.231,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 181105,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "popularity_100000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 120.8754
+            },
+            "duration": 120.8754,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 80738,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "imdb_100000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 295.8983
+            },
+            "duration": 295.8983,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 118578,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "popularity_200000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 93.6466
+            },
+            "duration": 93.6466,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 97012,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "imdb_200000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 348.8667
+            },
+            "duration": 348.8667,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 140832,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "popularity_300000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 107.0268
+            },
+            "duration": 107.0268,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 100655,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "imdb_300000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 371.7072
+            },
+            "duration": 371.7072,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 142030,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "popularity_400000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 145.6186
+            },
+            "duration": 145.6186,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 112532,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "imdb_400000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 442.5535
+            },
+            "duration": 442.5535,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 153390,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "popularity_500000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 155.585
+            },
+            "duration": 155.585,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 119069,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "imdb_500000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 349.4915
+            },
+            "duration": 349.4915,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 155150,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "popularity_600000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 110.2776
+            },
+            "duration": 110.2776,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 112731,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "imdb_600000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 338.8083
+            },
+            "duration": 338.8083,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 141567,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "popularity_700000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 108.9573
+            },
+            "duration": 108.9573,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 105191,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "imdb_700000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 254.9476
+            },
+            "duration": 254.9476,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 127194,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "popularity_800000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 117.6612
+            },
+            "duration": 117.6612,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 99274,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "imdb_800000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 457.606
+            },
+            "duration": 457.606,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 117829,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "popularity_900000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 97.8
+            },
+            "duration": 97.8,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 88426,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "imdb_900000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 259.8774
+            },
+            "duration": 259.8774,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 103666,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "popularity_1000000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 102.8406
+            },
+            "duration": 102.8406,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 90310,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "imdb_1000000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 212.1218
+            },
+            "duration": 212.1218,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 105984,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "popularity_1100000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 107.3833
+            },
+            "duration": 107.3833,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 94684,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "imdb_1100000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 222.8667
+            },
+            "duration": 222.8667,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 108781,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "popularity_1200000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 103.08
+            },
+            "duration": 103.08,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 95086,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "imdb_1200000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 187.5908
+            },
+            "duration": 187.5908,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 107608,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "popularity_1300000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 96.3727
+            },
+            "duration": 96.3727,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 78950,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "imdb_1300000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 197.1263
+            },
+            "duration": 197.1263,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 88916,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "popularity_1400000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 107.7795
+            },
+            "duration": 107.7795,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 84271,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "imdb_1400000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 153.3231
+            },
+            "duration": 153.3231,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 93740,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "popularity_1500000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 97.4603
+            },
+            "duration": 97.4603,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 84013,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "imdb_1500000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 181.2794
+            },
+            "duration": 181.2794,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 91768,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "popularity_1600000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 78.8452
+            },
+            "duration": 78.8452,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 61089,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "imdb_1600000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 87.4805
+            },
+            "duration": 87.4805,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 66657,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "popularity_1700000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 44.7998
+            },
+            "duration": 44.7998,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 18046,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "imdb_1700000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 20.74
+            },
+            "duration": 20.74,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 19285,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "popularity_1800000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 9.385
+            },
+            "duration": 9.385,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 3190,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "imdb_1800000": {
+      "result": [
+        {
+          "results": [
+            {
+              "mismatches": 0
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 4.1432
+            },
+            "duration": 4.1432,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 3292,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "mismatchTotals": {
+      "popularity": 0,
+      "imdb": 0
+    },
+    "popularity_snapshots": {
+      "result": [
+        {
+          "results": [
+            {
+              "load_run_id": "tmdb-popularity-refresh-cron-1793516428217-8ac37c47-7393-49ff-ac43-daff31810955",
+              "rows": 1267222
+            },
+            {
+              "load_run_id": "tmdb-popularity-refresh-manual-1794976083420-077c3057-91bf-424a-8214-2e4c4fa406ee",
+              "rows": 1276903
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 706.3036
+            },
+            "duration": 706.3036,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 2544125,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "imdb_snapshots": {
+      "result": [
+        {
+          "results": [
+            {
+              "load_run_id": "imdb-ratings-cron-1793494827908-a5b76584-0f38-478f-9f72-1bd3c617689b",
+              "rows": 1727528
+            },
+            {
+              "load_run_id": "imdb-ratings-cron-1794704417615-d37a6762-84ff-491e-b1a3-a312f30a721d",
+              "rows": 1732169
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 1086.3415
+            },
+            "duration": 1086.3415,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 3459697,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "active_jobs": {
+      "result": [
+        {
+          "results": [],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 4.5237
+            },
+            "duration": 4.5237,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 600,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "locks": {
+      "result": [
+        {
+          "results": [
+            {
+              "job_name": "movie-search-build",
+              "locked_at": "2026-05-01 18:23:32",
+              "lock_expires_at": "2026-05-01 19:23:32",
+              "owner": "cron-1777659812405-d2067b44-dda8-4c11-9879-1ac7d93996bf"
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 0.2242
+            },
+            "duration": 0.2242,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 4428660736,
+            "rows_read": 1,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    }
+  },
+  "finalDatabaseState": {
+    "result": [
+      {
+        "results": [],
+        "success": true,
+        "meta": {
+          "served_by": "v3-prod",
+          "served_by_region": "ENAM",
+          "served_by_colo": "ATL",
+          "served_by_primary": true,
+          "timings": {
+            "sql_duration_ms": 28.8804
+          },
+          "duration": 28.8804,
+          "changes": 0,
+          "last_row_id": 0,
+          "changed_db": false,
+          "size_after": 4430532608,
+          "rows_read": 601,
+          "rows_written": 0,
+          "total_attempts": 1
+        }
+      },
+      {
+        "results": [],
+        "success": true,
+        "meta": {
+          "served_by": "v3-prod",
+          "served_by_region": "ENAM",
+          "served_by_colo": "ATL",
+          "served_by_primary": true,
+          "timings": {
+            "sql_duration_ms": 0.3335
+          },
+          "duration": 0.3335,
+          "changes": 0,
+          "last_row_id": 0,
+          "changed_db": false,
+          "size_after": 4430532608,
+          "rows_read": 1,
+          "rows_written": 0,
+          "total_attempts": 1
+        }
+      },
+      {
+        "results": [
+          {
+            "live_provider_rows": 275315,
+            "latest_provider_promotion": "2026-11-17 21:22:19"
+          }
+        ],
+        "success": true,
+        "meta": {
+          "served_by": "v3-prod",
+          "served_by_region": "ENAM",
+          "served_by_colo": "ATL",
+          "served_by_primary": true,
+          "timings": {
+            "sql_duration_ms": 1096.3765
+          },
+          "duration": 1096.3765,
+          "changes": 0,
+          "last_row_id": 0,
+          "changed_db": false,
+          "size_after": 4430532608,
+          "rows_read": 275315,
+          "rows_written": 0,
+          "total_attempts": 1
+        }
+      },
+      {
+        "results": [
+          {
+            "job_run_id": "tmdb-provider-refresh-cron-1794945629442-0ed7d816-d253-4385-b7f3-b0436b9ad1d7",
+            "status": "complete"
+          }
+        ],
+        "success": true,
+        "meta": {
+          "served_by": "v3-prod",
+          "served_by_region": "ENAM",
+          "served_by_colo": "ATL",
+          "served_by_primary": true,
+          "timings": {
+            "sql_duration_ms": 0.5375
+          },
+          "duration": 0.5375,
+          "changes": 0,
+          "last_row_id": 0,
+          "changed_db": false,
+          "size_after": 4430532608,
+          "rows_read": 1,
+          "rows_written": 0,
+          "total_attempts": 1
+        }
+      }
+    ],
+    "errors": [],
+    "messages": [],
+    "success": true
+  },
+  "finalDeployments": {
+    "result": {
+      "deployments": [
+        {
+          "id": "3c4af81e-9c6f-4c74-8b1b-5437a22fd147",
+          "source": "wrangler",
+          "strategy": "percentage",
+          "author_email": "roncalw@hotmail.com",
+          "annotations": {
+            "workers/triggered_by": "deployment"
+          },
+          "versions": [
+            {
+              "version_id": "8164f52a-1ee6-44a6-aee9-756c9fee0602",
+              "percentage": 100
+            }
+          ],
+          "created_on": "2026-11-18T05:58:36.329206Z"
+        },
+        {
+          "id": "35785511-0d7a-4f38-aa21-cb420f6afe64",
+          "source": "wrangler",
+          "strategy": "percentage",
+          "author_email": "roncalw@hotmail.com",
+          "annotations": {
+            "workers/triggered_by": "deployment"
+          },
+          "versions": [
+            {
+              "version_id": "2d040fb2-ce08-4f8f-ba06-a9536e757dbe",
+              "percentage": 100
+            }
+          ],
+          "created_on": "2026-11-18T05:47:54.775777Z"
+        },
+        {
+          "id": "34456318-8342-439b-b09c-f678d4b77cd7",
+          "source": "wrangler",
+          "strategy": "percentage",
+          "author_email": "roncalw@hotmail.com",
+          "annotations": {
+            "workers/triggered_by": "deployment"
+          },
+          "versions": [
+            {
+              "version_id": "7cf669fa-311d-4acb-b990-ec1fa2d65bc7",
+              "percentage": 100
+            }
+          ],
+          "created_on": "2026-11-18T05:32:19.915745Z"
+        },
+        {
+          "id": "ecda63f6-b4dc-4d52-926c-3dd44d735639",
+          "source": "wrangler",
+          "strategy": "percentage",
+          "author_email": "roncalw@hotmail.com",
+          "annotations": {
+            "workers/triggered_by": "deployment"
+          },
+          "versions": [
+            {
+              "version_id": "b901f7f1-db15-4a0e-b91a-01a2ba5f5a80",
+              "percentage": 100
+            }
+          ],
+          "created_on": "2026-11-18T05:22:47.745618Z"
+        },
+        {
+          "id": "f0cdbd38-28eb-45c3-a994-b84c76a87cf1",
+          "source": "wrangler",
+          "strategy": "percentage",
+          "author_email": "roncalw@hotmail.com",
+          "annotations": {
+            "workers/triggered_by": "deployment"
+          },
+          "versions": [
+            {
+              "version_id": "ac90dfaf-56ed-4a84-a7dc-2460f1d3267b",
+              "percentage": 100
+            }
+          ],
+          "created_on": "2026-11-18T05:18:35.849139Z"
+        },
+        {
+          "id": "aff54a55-7eb6-405b-b634-34b035bfd148",
+          "source": "wrangler",
+          "strategy": "percentage",
+          "author_email": "roncalw@hotmail.com",
+          "annotations": {
+            "workers/triggered_by": "deployment"
+          },
+          "versions": [
+            {
+              "version_id": "23d7d498-f16e-42fb-8c85-87e285bac516",
+              "percentage": 100
+            }
+          ],
+          "created_on": "2026-11-18T05:15:40.5496Z"
+        },
+        {
+          "id": "05b28e10-4ef0-411d-850f-b621cc56f5b9",
+          "source": "wrangler",
+          "strategy": "percentage",
+          "author_email": "roncalw@hotmail.com",
+          "annotations": {
+            "workers/triggered_by": "deployment"
+          },
+          "versions": [
+            {
+              "version_id": "c53e2673-547c-40df-b19b-11db98b8866c",
+              "percentage": 100
+            }
+          ],
+          "created_on": "2026-11-18T05:11:26.015837Z"
+        },
+        {
+          "id": "0ba9858a-133d-4968-bd23-8556014c450b",
+          "source": "wrangler",
+          "strategy": "percentage",
+          "author_email": "roncalw@hotmail.com",
+          "annotations": {
+            "workers/triggered_by": "deployment"
+          },
+          "versions": [
+            {
+              "version_id": "124cdd8e-ee75-4499-af48-64048da6ed61",
+              "percentage": 100
+            }
+          ],
+          "created_on": "2026-11-18T05:08:16.440298Z"
+        },
+        {
+          "id": "ffad8dbd-a66d-4fc5-a80e-13a6b481feb6",
+          "source": "wrangler",
+          "strategy": "percentage",
+          "author_email": "roncalw@hotmail.com",
+          "annotations": {
+            "workers/triggered_by": "deployment"
+          },
+          "versions": [
+            {
+              "version_id": "aeac6f2f-5899-459a-a465-186f376746d6",
+              "percentage": 100
+            }
+          ],
+          "created_on": "2026-11-18T04:27:41.40233Z"
+        },
+        {
+          "id": "de9eac62-e0d1-4cb9-8ee3-61f5510ed95c",
+          "source": "wrangler",
+          "strategy": "percentage",
+          "author_email": "roncalw@hotmail.com",
+          "annotations": {
+            "workers/triggered_by": "deployment"
+          },
+          "versions": [
+            {
+              "version_id": "a24b90f3-75e4-47f1-be69-de01bb2131ad",
+              "percentage": 100
+            }
+          ],
+          "created_on": "2026-09-08T00:36:24.620557Z"
+        }
+      ]
+    },
+    "success": true,
+    "errors": [],
+    "messages": [],
+    "result_info": {
+      "page": 1,
+      "per_page": 10,
+      "count": 10,
+      "total_count": 226,
+      "total_pages": 23
+    }
+  },
+  "providerBaseline": {
+    "result": [
+      {
+        "results": [
+          {
+            "live_provider_rows": 275315,
+            "latest_provider_promotion": "2026-11-17 21:22:19"
+          }
+        ],
+        "success": true,
+        "meta": {
+          "served_by": "v3-prod",
+          "served_by_region": "ENAM",
+          "served_by_colo": "ATL",
+          "served_by_primary": true,
+          "timings": {
+            "sql_duration_ms": 1216.8986
+          },
+          "duration": 1216.8986,
+          "changes": 0,
+          "last_row_id": 3266900,
+          "changed_db": false,
+          "size_after": 5475332096,
+          "rows_read": 275315,
+          "rows_written": 0,
+          "total_attempts": 1
+        }
+      },
+      {
+        "results": [
+          {
+            "provider_change_rows": 2717
+          }
+        ],
+        "success": true,
+        "meta": {
+          "served_by": "v3-prod",
+          "served_by_region": "ENAM",
+          "served_by_colo": "ATL",
+          "served_by_primary": true,
+          "timings": {
+            "sql_duration_ms": 10.1478
+          },
+          "duration": 10.1478,
+          "changes": 0,
+          "last_row_id": 3266900,
+          "changed_db": false,
+          "size_after": 5475332096,
+          "rows_read": 2717,
+          "rows_written": 0,
+          "total_attempts": 1
+        }
+      }
+    ],
+    "errors": [],
+    "messages": [],
+    "success": true
+  },
+  "historicalPopularityFailuresPreserved": [
+    {
+      "job_run_id": "tmdb-popularity-refresh-cron-1794726017959-d086de8d-645e-419d-b3e5-15b112824b3a",
+      "job_name": "tmdb-popularity-refresh",
+      "status": "failed",
+      "trigger": "cron",
+      "selected_count": 1275505,
+      "queued_count": 1275505,
+      "processed_count": 1275504,
+      "updated_count": 1275504,
+      "error_count": 1,
+      "provider_rows_inserted": 0,
+      "started_at": "2026-11-15 07:00:18",
+      "last_progress_at": "2026-11-15 07:20:26",
+      "ended_at": "2026-11-15 07:20:26",
+      "duration_ms": 1208000,
+      "last_error": "Queue message tmdb-popularity-refresh-cron-1794726017959-d086de8d-645e-419d-b3e5-15b112824b3a-finalize exhausted all delivery retries and entered movieapp-import-dead-letter-queue.",
+      "result_json": {
+        "jobRunId": "tmdb-popularity-refresh-cron-1794726017959-d086de8d-645e-419d-b3e5-15b112824b3a",
+        "trigger": "cron",
+        "requestedSourceDate": "2026-11-15",
+        "sourceDate": "2026-11-14",
+        "sourceAgeDays": 1,
+        "sourceUrl": "https://files.tmdb.org/p/exports/movie_ids_11_14_2026.json.gz",
+        "usedFallback": true,
+        "downloadAttempt": 1,
+        "sourceLastModified": "Sat, 14 Nov 2026 07:17:15 GMT",
+        "sourceContentLength": 28298356,
+        "linesSeen": 1275504,
+        "acceptedRows": 1275504,
+        "queueMessageCount": 51021,
+        "queueSendBatchCount": 511,
+        "rowsPerMessage": 25,
+        "messagesPerSendBatch": 100,
+        "enqueueDurationMs": 56935,
+        "startedAt": "2026-11-15T07:00:17.000Z",
+        "enqueueEndedAt": "2026-11-15T07:01:13.935Z",
+        "terminalFailureReason": "Queue message tmdb-popularity-refresh-cron-1794726017959-d086de8d-645e-419d-b3e5-15b112824b3a-finalize exhausted all delivery retries and entered movieapp-import-dead-letter-queue.",
+        "terminalFailureRecordedAt": "2026-11-15 07:20:26",
+        "notificationEmailMessageId": "movieapp-1794727226447-167adaf9-4141-49de-85a1-121e4772eca5@codefest.com",
+        "notificationEmailSmtpReply": "250 Queued (1.088 seconds)"
+      },
+      "notification_sent_at": "2026-11-15 07:20:28",
+      "notification_error": null
+    },
+    {
+      "job_run_id": "tmdb-popularity-refresh-cron-1794121217953-a29a6b03-7ddc-4a99-b2ef-0ce04aa42cf6",
+      "job_name": "tmdb-popularity-refresh",
+      "status": "failed",
+      "trigger": "cron",
+      "selected_count": 1271895,
+      "queued_count": 1271895,
+      "processed_count": 1271894,
+      "updated_count": 1271894,
+      "error_count": 1,
+      "provider_rows_inserted": 0,
+      "started_at": "2026-11-08 07:00:18",
+      "last_progress_at": "2026-11-08 07:36:22",
+      "ended_at": "2026-11-08 07:36:22",
+      "duration_ms": 2163999,
+      "last_error": "Queue message tmdb-popularity-refresh-cron-1794121217953-a29a6b03-7ddc-4a99-b2ef-0ce04aa42cf6-finalize exhausted all delivery retries and entered movieapp-import-dead-letter-queue.",
+      "result_json": {
+        "jobRunId": "tmdb-popularity-refresh-cron-1794121217953-a29a6b03-7ddc-4a99-b2ef-0ce04aa42cf6",
+        "trigger": "cron",
+        "requestedSourceDate": "2026-11-08",
+        "sourceDate": "2026-11-07",
+        "sourceAgeDays": 1,
+        "sourceUrl": "https://files.tmdb.org/p/exports/movie_ids_11_07_2026.json.gz",
+        "usedFallback": true,
+        "downloadAttempt": 1,
+        "sourceLastModified": "Sat, 07 Nov 2026 07:17:14 GMT",
+        "sourceContentLength": 28388092,
+        "linesSeen": 1271894,
+        "acceptedRows": 1271894,
+        "queueMessageCount": 50876,
+        "queueSendBatchCount": 509,
+        "rowsPerMessage": 25,
+        "messagesPerSendBatch": 100,
+        "enqueueDurationMs": 58362,
+        "startedAt": "2026-11-08T07:00:17.000Z",
+        "enqueueEndedAt": "2026-11-08T07:01:15.362Z",
+        "terminalFailureReason": "Queue message tmdb-popularity-refresh-cron-1794121217953-a29a6b03-7ddc-4a99-b2ef-0ce04aa42cf6-finalize exhausted all delivery retries and entered movieapp-import-dead-letter-queue.",
+        "terminalFailureRecordedAt": "2026-11-08 07:36:22",
+        "notificationEmailMessageId": "movieapp-1794123383200-41b7ba7e-542d-4373-ac87-9ff8011cc1f3@codefest.com",
+        "notificationEmailSmtpReply": "250 Queued (1.218 seconds)"
+      },
+      "notification_sent_at": "2026-11-08 07:36:24",
+      "notification_error": null
+    }
+  ],
+  "recoveryBuildAttempts": [
+    {
+      "job_run_id": "movie-list-build-manual-1794979386070-6fdfd7d9-fe5b-41ed-8808-726ded6700a6",
+      "job_name": "movie-list-build",
+      "status": "complete",
+      "trigger": "manual",
+      "selected_count": 893952,
+      "queued_count": 893952,
+      "processed_count": 893952,
+      "updated_count": 893952,
+      "error_count": 0,
+      "provider_rows_inserted": 0,
+      "started_at": "2026-11-18 05:23:06",
+      "last_progress_at": "2026-11-18 05:52:11",
+      "ended_at": "2026-11-18 05:52:11",
+      "duration_ms": 1744999,
+      "last_error": null,
+      "result_json": {
+        "jobRunId": "movie-list-build-manual-1794979386070-6fdfd7d9-fe5b-41ed-8808-726ded6700a6",
+        "trigger": "manual",
+        "executionMode": "queued-popularity-sync",
+        "movieListCount": 827388,
+        "dependencyRunDate": "2026-11-15",
+        "lastSuccessfulBuildEndedAt": "2026-11-01 10:09:15",
+        "insertChunkRows": 10000,
+        "imdbUpdateChunkRows": 1000,
+        "popularityTmdbIdRange": 10000,
+        "upsertedRows": 1717,
+        "imdbSourceJobRunId": "imdb-ratings-cron-1794704417615-d37a6762-84ff-491e-b1a3-a312f30a721d",
+        "imdbSourceMode": "run-separated",
+        "imdbRunWasExplicit": true,
+        "imdbSourceStartedAt": "2026-11-15 01:00:17",
+        "imdbSourceEndedAt": "2026-11-15 01:21:34",
+        "imdbSync": {
+          "candidateRows": 73970,
+          "updatedRows": 73970,
+          "remainingRows": 0,
+          "lastTmdbId": 1814027
+        },
+        "imdbStagingCleanup": {
+          "skipped": false,
+          "skipReason": null,
+          "selectedRunId": "imdb-ratings-cron-1794704417615-d37a6762-84ff-491e-b1a3-a312f30a721d",
+          "previousAppliedRunId": "imdb-ratings-cron-1793494827908-a5b76584-0f38-478f-9f72-1bd3c617689b",
+          "deletedRows": 3454846,
+          "executionMode": "queued-ranges"
+        },
+        "popularitySourceJobRunId": "tmdb-popularity-refresh-manual-1794976083420-077c3057-91bf-424a-8214-2e4c4fa406ee",
+        "popularitySourceStartedAt": "2026-11-18 04:28:03",
+        "popularitySourceEndedAt": "2026-11-18 05:03:41",
+        "popularityRunWasExplicit": true,
+        "popularitySync": {
+          "candidateRows": 818265,
+          "updatedRows": 818265,
+          "remainingRows": 0,
+          "lastTmdbId": 1828066
+        },
+        "popularityStagingCleanup": {
+          "selectedRunId": "tmdb-popularity-refresh-manual-1794976083420-077c3057-91bf-424a-8214-2e4c4fa406ee",
+          "previousAppliedRunId": "tmdb-popularity-refresh-cron-1793516428217-8ac37c47-7393-49ff-ac43-daff31810955",
+          "deletedRows": 3811416,
+          "executionMode": "queued-ranges"
+        },
+        "deletedRows": 0,
+        "genrePromotion": {
+          "jobRunId": "movie-genres-promote-manual-1794979415906-7204b552-aa67-4a71-af4e-b54fb320b8e1",
+          "pendingMovieCount": 0,
+          "pendingGenreCount": 0,
+          "durationMs": 203
+        },
+        "readiness": {
+          "tmdbRows": 1031568,
+          "imdbRows": 1732169,
+          "tmdbRowsMissingEnrichment": 0,
+          "tmdbTerminalErrorRows": 50,
+          "movieListCandidateRows": 1717
+        },
+        "currentCountSnapshot": {
+          "jobRunId": "movie-list-current-count-snapshot-manual-1794981128154-db5d6c6c-5b38-4875-9c42-1c920663c18d",
+          "loadDate": "2026-11-18",
+          "counts": {
+            "count": 827388,
+            "imdbRatingCount": 413698,
+            "imdbVoteCount": 413698,
+            "releaseDateCount": 827387,
+            "certificationCount": 82017,
+            "popularityCount": 827388,
+            "genreCount": 1247094,
+            "genrePerMovieCount": 807042,
+            "watchProviderCount": 198564,
+            "watchProviderPerMovieCount": 89008,
+            "adsSupportedMovieCount": 76751,
+            "totalAvailabilityRelationshipCount": 275315,
+            "availabilityPerMovieCount": 121174
+          },
+          "durationMs": 1540
+        },
+        "startedAt": "2026-11-18T05:23:06.070Z",
+        "endedAt": "2026-11-18T05:52:11.627Z",
+        "durationMs": 1745557,
+        "notificationEmailMessageId": "movieapp-1794981131831-5b20e5e4-48b0-48f3-a4c0-7ab760bbdd30@codefest.com",
+        "notificationEmailSmtpReply": "250 Queued (1.088 seconds)"
+      },
+      "notification_sent_at": "2026-11-18 05:52:13",
+      "notification_error": null
+    },
+    {
+      "job_run_id": "movie-list-build-manual-1794979131225-c885d913-9c53-499f-b208-c57037e421b8",
+      "job_name": "movie-list-build",
+      "status": "cancelled",
+      "trigger": "manual",
+      "selected_count": 46220,
+      "queued_count": 0,
+      "processed_count": 46220,
+      "updated_count": 46220,
+      "error_count": 1,
+      "provider_rows_inserted": 0,
+      "started_at": "2026-11-18 05:18:51",
+      "last_progress_at": "2026-11-18 05:20:42",
+      "ended_at": "2026-11-18 05:20:42",
+      "duration_ms": 111000,
+      "last_error": "D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window.",
+      "result_json": {
+        "jobRunId": "movie-list-build-manual-1794979131225-c885d913-9c53-499f-b208-c57037e421b8",
+        "trigger": "manual",
+        "status": "cancelled",
+        "reason": "movie_list_build_error",
+        "phase": "imdb-sync",
+        "errorStack": "Error: D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window.\n    at D1DatabaseSessionAlwaysPrimary._sendOrThrow (cloudflare-internal:d1-api:191:19)\n    at async cloudflare-internal:d1-api:451:19\n    at async updateMovieListImdbDifferenceChunk (index.js:20008:24)\n    at async synchronizeMovieListImdbValues (index.js:20049:30)\n    at async rebuildMovieListItems (index.js:20505:22)\n    at async handleFetch (index.js:25827:22)",
+        "dependencyRunDate": "2026-11-15",
+        "error": "D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window.",
+        "upsertedRows": 1717,
+        "imdbUpdatedRows": 44503,
+        "popularityUpdatedRows": 0,
+        "startedAt": "2026-11-18T05:18:51.225Z",
+        "durationMs": 111155,
+        "notificationEmailMessageId": "movieapp-1794979242497-20d055cc-8478-4774-a4a6-f31695e6457a@codefest.com",
+        "notificationEmailSmtpReply": "250 Queued (1.152 seconds)"
+      },
+      "notification_sent_at": "2026-11-18 05:20:44",
+      "notification_error": null
+    },
+    {
+      "job_run_id": "movie-list-build-manual-1794978961493-cd741395-4f9b-4e61-aab1-857d9a6ba071",
+      "job_name": "movie-list-build",
+      "status": "cancelled",
+      "trigger": "manual",
+      "selected_count": 12717,
+      "queued_count": 0,
+      "processed_count": 12717,
+      "updated_count": 12717,
+      "error_count": 1,
+      "provider_rows_inserted": 0,
+      "started_at": "2026-11-18 05:16:01",
+      "last_progress_at": "2026-11-18 05:17:15",
+      "ended_at": "2026-11-18 05:17:15",
+      "duration_ms": 74000,
+      "last_error": "D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window.",
+      "result_json": {
+        "jobRunId": "movie-list-build-manual-1794978961493-cd741395-4f9b-4e61-aab1-857d9a6ba071",
+        "trigger": "manual",
+        "status": "cancelled",
+        "reason": "movie_list_build_error",
+        "phase": "imdb-sync",
+        "errorStack": "Error: D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window.\n    at D1DatabaseSessionAlwaysPrimary._sendOrThrow (cloudflare-internal:d1-api:191:19)\n    at async cloudflare-internal:d1-api:413:19\n    at async getNextMovieListImdbDifferenceChunk (index.js:19972:15)\n    at async synchronizeMovieListImdbValues (index.js:20037:19)\n    at async rebuildMovieListItems (index.js:20501:22)\n    at async handleFetch (index.js:25823:22)",
+        "dependencyRunDate": "2026-11-15",
+        "error": "D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window.",
+        "upsertedRows": 1717,
+        "imdbUpdatedRows": 11000,
+        "popularityUpdatedRows": 0,
+        "startedAt": "2026-11-18T05:16:01.493Z",
+        "durationMs": 74052,
+        "notificationEmailMessageId": "movieapp-1794979035676-7480d59d-0306-4f6e-ac1a-42e9990b5295@codefest.com",
+        "notificationEmailSmtpReply": "250 Queued (1.152 seconds)"
+      },
+      "notification_sent_at": "2026-11-18 05:17:17",
+      "notification_error": null
+    },
+    {
+      "job_run_id": "movie-list-build-manual-1794978702872-3a2f21db-9e61-46b9-a470-3706314cc7cb",
+      "job_name": "movie-list-build",
+      "status": "cancelled",
+      "trigger": "manual",
+      "selected_count": 1717,
+      "queued_count": 0,
+      "processed_count": 1717,
+      "updated_count": 1717,
+      "error_count": 1,
+      "provider_rows_inserted": 0,
+      "started_at": "2026-11-18 05:11:42",
+      "last_progress_at": "2026-11-18 05:12:35",
+      "ended_at": "2026-11-18 05:12:35",
+      "duration_ms": 52999,
+      "last_error": "D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window.",
+      "result_json": {
+        "jobRunId": "movie-list-build-manual-1794978702872-3a2f21db-9e61-46b9-a470-3706314cc7cb",
+        "trigger": "manual",
+        "status": "cancelled",
+        "reason": "movie_list_build_error",
+        "dependencyRunDate": "2026-11-15",
+        "error": "D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window.",
+        "upsertedRows": 1717,
+        "imdbUpdatedRows": 0,
+        "popularityUpdatedRows": 0,
+        "startedAt": "2026-11-18T05:11:42.872Z",
+        "durationMs": 52937,
+        "notificationEmailMessageId": "movieapp-1794978755968-85ea21ff-00e0-44c1-a2cc-d8b9bb1c4f30@codefest.com",
+        "notificationEmailSmtpReply": "250 Queued (1.152 seconds)"
+      },
+      "notification_sent_at": "2026-11-18 05:12:38",
+      "notification_error": null
+    },
+    {
+      "job_run_id": "movie-list-build-manual-1794978515232-f3dfc6b1-1354-4b23-b954-0fd8f8ccd5da",
+      "job_name": "movie-list-build",
+      "status": "cancelled",
+      "trigger": "manual",
+      "selected_count": 0,
+      "queued_count": 0,
+      "processed_count": 0,
+      "updated_count": 0,
+      "error_count": 1,
+      "provider_rows_inserted": 0,
+      "started_at": "2026-11-18 05:08:35",
+      "last_progress_at": "2026-11-18 05:09:03",
+      "ended_at": "2026-11-18 05:09:03",
+      "duration_ms": 28000,
+      "last_error": "D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window.",
+      "result_json": {
+        "jobRunId": "movie-list-build-manual-1794978515232-f3dfc6b1-1354-4b23-b954-0fd8f8ccd5da",
+        "trigger": "manual",
+        "status": "cancelled",
+        "reason": "movie_list_build_error",
+        "dependencyRunDate": "2026-11-15",
+        "error": "D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window.",
+        "upsertedRows": 0,
+        "imdbUpdatedRows": 0,
+        "popularityUpdatedRows": 0,
+        "startedAt": "2026-11-18T05:08:35.232Z",
+        "durationMs": 27934,
+        "notificationEmailMessageId": "movieapp-1794978543273-90024d7c-fff5-4d04-8ac1-a31d030a0945@codefest.com",
+        "notificationEmailSmtpReply": "250 Queued (1.280 seconds)"
+      },
+      "notification_sent_at": "2026-11-18 05:09:05",
+      "notification_error": null
+    },
+    {
+      "job_run_id": "movie-list-build-manual-1794978292338-9e626f87-5d74-4a58-a333-cbc7ae47508c",
+      "job_name": "movie-list-build",
+      "status": "failed",
+      "trigger": "manual",
+      "selected_count": 0,
+      "queued_count": 0,
+      "processed_count": 0,
+      "updated_count": 0,
+      "error_count": 1,
+      "provider_rows_inserted": 0,
+      "started_at": "2026-11-18 05:04:52",
+      "last_progress_at": "2026-11-18 05:08:08",
+      "ended_at": "2026-11-18 05:08:08",
+      "duration_ms": 195999,
+      "last_error": "D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window. HTTP recovery request ended before any recorded movie updates; failure persistence also rejected during overload.",
+      "result_json": {
+        "reason": "movie_list_build_error",
+        "recoveryAudit": true,
+        "error": "D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window. HTTP recovery request ended before any recorded movie updates; failure persistence also rejected during overload.",
+        "upsertedRows": 0
+      },
+      "notification_sent_at": null,
+      "notification_error": null
+    }
+  ],
+  "cleanupQueryPlans": {
+    "before": {
+      "result": [
+        {
+          "results": [
+            {
+              "id": 3,
+              "parent": 0,
+              "notused": 102,
+              "detail": "SEARCH imdb_ratings_staging_by_run USING PRIMARY KEY (load_run_id=?)"
+            },
+            {
+              "id": 7,
+              "parent": 0,
+              "notused": 0,
+              "detail": "LIST SUBQUERY 1"
+            },
+            {
+              "id": 10,
+              "parent": 7,
+              "notused": 62,
+              "detail": "SEARCH import_job_runs USING INDEX idx_import_job_runs_job_started_at (job_name=?)"
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 0.2821
+            },
+            "duration": 0.2821,
+            "changes": 0,
+            "last_row_id": 3315073,
+            "changed_db": false,
+            "size_after": 5435371520,
+            "rows_read": 0,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    },
+    "after": {
+      "result": [
+        {
+          "results": [
+            {
+              "id": 3,
+              "parent": 0,
+              "notused": 93,
+              "detail": "SEARCH imdb_ratings_staging_by_run USING PRIMARY KEY (load_run_id=? AND imdb_id>? AND imdb_id<?)"
+            },
+            {
+              "id": 7,
+              "parent": 0,
+              "notused": 0,
+              "detail": "LIST SUBQUERY 1"
+            },
+            {
+              "id": 10,
+              "parent": 7,
+              "notused": 62,
+              "detail": "SEARCH import_job_runs USING INDEX idx_import_job_runs_job_started_at (job_name=?)"
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ATL",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 0.2225
+            },
+            "duration": 0.2225,
+            "changes": 0,
+            "last_row_id": 3315074,
+            "changed_db": false,
+            "size_after": 5434597376,
+            "rows_read": 0,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    }
+  },
+  "finalQueueConfiguration": {
+    "result": [
+      {
+        "queue_id": "29ddeeaecd834161baec82db1f236f32",
+        "queue_name": "movieapp-cache-warm-queue",
+        "settings": {
+          "delivery_delay": 0,
+          "message_retention_period": 345600
+        },
+        "created_on": "2026-05-14T18:48:47.599821Z",
+        "modified_on": "2026-05-14T18:48:47.599821Z",
+        "producers_total_count": 1,
+        "producers": [
+          {
+            "script": "movieapp-cloudflare",
+            "type": "worker"
+          }
+        ],
+        "consumers_total_count": 1,
+        "consumers": [
+          {
+            "script": "movieapp-cloudflare",
+            "dead_letter_queue": "movieapp-import-dead-letter-queue",
+            "settings": {
+              "batch_size": 1,
+              "max_retries": 5,
+              "max_wait_time_ms": 10000,
+              "max_concurrency": 1,
+              "retry_delay": 0
+            },
+            "consumer_id": "4a8d5fe348854dbfb5aa6010bc2afec5",
+            "type": "worker"
+          }
+        ]
+      },
+      {
+        "queue_id": "1bbbfa11b25b4051ad242bb1ac073660",
+        "queue_name": "movieapp-imdb-rating-import-queue",
+        "settings": {
+          "delivery_delay": 0,
+          "message_retention_period": 345600
+        },
+        "created_on": "2026-04-27T20:07:58.315168Z",
+        "modified_on": "2026-04-27T20:07:58.315168Z",
+        "producers_total_count": 1,
+        "producers": [
+          {
+            "script": "movieapp-cloudflare",
+            "type": "worker"
+          }
+        ],
+        "consumers_total_count": 1,
+        "consumers": [
+          {
+            "script": "movieapp-cloudflare",
+            "dead_letter_queue": "movieapp-import-dead-letter-queue",
+            "settings": {
+              "batch_size": 100,
+              "max_retries": 10,
+              "max_wait_time_ms": 10000,
+              "max_concurrency": 20,
+              "retry_delay": 60
+            },
+            "consumer_id": "311da817292d4a2bad5cd80c33c73239",
+            "type": "worker"
+          }
+        ]
+      },
+      {
+        "queue_id": "01a67b66ced545a882fbd7d9c7aefb43",
+        "queue_name": "movieapp-import-dead-letter-queue",
+        "settings": {
+          "delivery_delay": 0,
+          "message_retention_period": 345600
+        },
+        "created_on": "2026-07-31T21:01:09.144617Z",
+        "modified_on": "2026-07-31T21:01:09.144617Z",
+        "producers_total_count": 0,
+        "producers": [],
+        "consumers_total_count": 1,
+        "consumers": [
+          {
+            "script": "movieapp-cloudflare",
+            "settings": {
+              "batch_size": 10,
+              "max_retries": 5,
+              "max_wait_time_ms": 10000,
+              "max_concurrency": 1,
+              "retry_delay": 0
+            },
+            "consumer_id": "47a1f67ebe3a4232a655165233e566c6",
+            "type": "worker"
+          }
+        ]
+      },
+      {
+        "queue_id": "b0538c4898ca48f4b611a56cdd0b0d96",
+        "queue_name": "movieapp-movie-list-build-queue",
+        "settings": {
+          "delivery_delay": 0,
+          "message_retention_period": 345600
+        },
+        "created_on": "2026-08-02T17:48:16.400704Z",
+        "modified_on": "2026-08-02T17:48:16.400704Z",
+        "producers_total_count": 1,
+        "producers": [
+          {
+            "script": "movieapp-cloudflare",
+            "type": "worker"
+          }
+        ],
+        "consumers_total_count": 1,
+        "consumers": [
+          {
+            "script": "movieapp-cloudflare",
+            "dead_letter_queue": "movieapp-import-dead-letter-queue",
+            "settings": {
+              "batch_size": 1,
+              "max_retries": 10,
+              "max_wait_time_ms": 10000,
+              "max_concurrency": 1,
+              "retry_delay": 60
+            },
+            "consumer_id": "f49d1933b36d44a19304c9e47a8f0d14",
+            "type": "worker"
+          }
+        ]
+      },
+      {
+        "queue_id": "d211d381d4f24fe1b88700c4176f9dcd",
+        "queue_name": "movieapp-tmdb-enrichment-queue",
+        "settings": {
+          "delivery_delay": 0,
+          "message_retention_period": 345600
+        },
+        "created_on": "2026-04-30T20:11:20.173486Z",
+        "modified_on": "2026-04-30T20:11:20.173486Z",
+        "producers_total_count": 1,
+        "producers": [
+          {
+            "script": "movieapp-cloudflare",
+            "type": "worker"
+          }
+        ],
+        "consumers_total_count": 1,
+        "consumers": [
+          {
+            "script": "movieapp-cloudflare",
+            "dead_letter_queue": "movieapp-import-dead-letter-queue",
+            "settings": {
+              "batch_size": 1,
+              "max_retries": 5,
+              "max_wait_time_ms": 10000,
+              "max_concurrency": 1,
+              "retry_delay": 0
+            },
+            "consumer_id": "5eda7efcff1c4789b686a9ea755e623b",
+            "type": "worker"
+          }
+        ]
+      },
+      {
+        "queue_id": "84b6447c8d6749568035564b350cd7f0",
+        "queue_name": "movieapp-tmdb-popularity-import-queue",
+        "settings": {
+          "delivery_delay": 0,
+          "message_retention_period": 345600
+        },
+        "created_on": "2026-07-31T23:48:37.935139Z",
+        "modified_on": "2026-07-31T23:48:37.935139Z",
+        "producers_total_count": 1,
+        "producers": [
+          {
+            "script": "movieapp-cloudflare",
+            "type": "worker"
+          }
+        ],
+        "consumers_total_count": 1,
+        "consumers": [
+          {
+            "script": "movieapp-cloudflare",
+            "dead_letter_queue": "movieapp-import-dead-letter-queue",
+            "settings": {
+              "batch_size": 100,
+              "max_retries": 10,
+              "max_wait_time_ms": 10000,
+              "max_concurrency": 5,
+              "retry_delay": 60
+            },
+            "consumer_id": "5d4817fc5f3a4431a2d9575407cfb91c",
+            "type": "worker"
+          }
+        ]
+      }
+    ],
+    "success": true,
+    "errors": null,
+    "messages": null,
+    "result_info": {
+      "page": 1,
+      "per_page": 100,
+      "count": 6,
+      "total_count": 6,
+      "total_pages": 1
+    }
+  },
+  "observedRecoveryExceptions": [
+    {
+      "queue": null,
+      "operation": "cloudflare",
+      "message": "D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window.",
+      "count": 6,
+      "firstSeen": "2026-11-18T05:05:04.675000+00:00",
+      "lastSeen": "2026-11-18T05:42:42.741000+00:00",
+      "exampleStack": "    at D1DatabaseSessionAlwaysPrimary._sendOrThrow (cloudflare-internal:d1-api:191:19)\n    at async cloudflare-internal:d1-api:470:19\n    at async getRecentImportJobRuns (src/jobs/importJobRuns.ts:746:5)\n    at async handleFetch (src/httpRouting/httpRoutes.ts:490:16)"
+    },
+    {
+      "queue": "movieapp-movie-list-build-queue",
+      "operation": "cloudflare",
+      "message": "D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window.",
+      "count": 161,
+      "firstSeen": "2026-11-18T05:27:27.511000+00:00",
+      "lastSeen": "2026-11-18T05:49:35.033000+00:00",
+      "exampleStack": "    at D1DatabaseSessionAlwaysPrimary._sendOrThrow (cloudflare-internal:d1-api:191:19)\n    at async cloudflare-internal:d1-api:413:19\n    at async processMovieListPopularitySyncMessage (src/imports/movieListBuildQueue.ts:473:14)\n    at async handleQueue (src/jobs/queueHandler.ts:139:5)\n    at async Object.queue (src/index.ts:21:3)"
+    }
+  ],
+  "deploymentVersion": "8164f52a-1ee6-44a6-aee9-756c9fee0602",
+  "testResult": {
+    "tests": 208,
+    "files": 19,
+    "passed": true,
+    "productionTypeScriptPassed": true,
+    "testTypeScriptLimitation": "Existing personFamily fixture typing errors at lines 106 and 181."
+  },
+  "searchSmoke": {
+    "default": 20,
+    "imdb-horror": 20
+  }
+}

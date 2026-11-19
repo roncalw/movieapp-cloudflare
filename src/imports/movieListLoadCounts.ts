@@ -8,6 +8,7 @@ import {
 } from "../jobs/importJobRuns";
 import type { Env } from "../shared/types";
 import { logEvent } from "../shared/logging";
+import { readWithD1OverloadRetry, waitAfterD1Overload } from "../shared/d1Overload";
 import { STREAMS_WITH_ADS_PROVIDER_ID } from "../shared/watchProviderAvailability";
 
 const MOVIE_LIST_LOAD_DEFAULT_THRESHOLD = 1.0;
@@ -117,135 +118,36 @@ async function getLatestLoadThresholdRow(env: Env) {
 	).first<MovieListLoadCountRow>();
 }
 
-async function getMovieListCurrentCounts(env: Env): Promise<MovieListLoadCounts> {
-	const row = await env.DB.prepare(
-		`SELECT
-		    COUNT(*) AS count,
-		    COUNT(imdb_rating) AS imdbRatingCount,
-		    COUNT(imdb_vote_count) AS imdbVoteCount,
-		    COUNT(release_date) AS releaseDateCount,
-		    COUNT(us_certification) AS certificationCount,
-		    COUNT(popularity) AS popularityCount,
-		    (SELECT COUNT(*) FROM movie_genres) AS genreCount,
-		    (SELECT COUNT(DISTINCT tmdb_id) FROM movie_genres) AS genrePerMovieCount,
-		    (SELECT COUNT(*)
-		     FROM movie_watch_providers
-		     WHERE region = 'US'
-		       AND provider_id <> ?) AS watchProviderCount,
-		    (
-		      SELECT COUNT(DISTINCT tmdb_id)
-		      FROM movie_watch_providers
-		      WHERE region = 'US'
-		        AND provider_id <> ?
-		    ) AS watchProviderPerMovieCount,
-		    (SELECT COUNT(*)
-		     FROM movie_watch_providers
-		     WHERE region = 'US'
-		       AND provider_id = ?) AS adsSupportedMovieCount,
-		    (SELECT COUNT(*)
-		     FROM movie_watch_providers
-		     WHERE region = 'US') AS totalAvailabilityRelationshipCount,
-		    (SELECT COUNT(DISTINCT tmdb_id)
-		     FROM movie_watch_providers
-		     WHERE region = 'US') AS availabilityPerMovieCount
-		 FROM movie_list_items`,
-	)
-		.bind(
-			STREAMS_WITH_ADS_PROVIDER_ID,
-			STREAMS_WITH_ADS_PROVIDER_ID,
-			STREAMS_WITH_ADS_PROVIDER_ID,
-		)
-		.first<MovieListLoadCounts>();
+type MovieValueCounts = Pick<MovieListLoadCounts,
+	"count" | "imdbRatingCount" | "imdbVoteCount" | "releaseDateCount" | "certificationCount" | "popularityCount">;
 
+async function getRelationshipCounts(env: Env, genreTable: "movie_genres" | "movie_genres_staging") {
+	// Count relationships and distinct movies together. Separate reads keep a
+	// safety check from submitting many full-table scans as one database request.
+	const genres = await readWithD1OverloadRetry(() => env.DB.prepare(
+		`SELECT COUNT(*) AS genreCount, COUNT(DISTINCT tmdb_id) AS genrePerMovieCount FROM ${genreTable}`,
+	).first<{ genreCount: number; genrePerMovieCount: number }>());
+	const providers = await readWithD1OverloadRetry(() => env.DB.prepare(
+		`SELECT COUNT(CASE WHEN provider_id <> ? THEN 1 END) AS watchProviderCount,
+		 COUNT(DISTINCT CASE WHEN provider_id <> ? THEN tmdb_id END) AS watchProviderPerMovieCount,
+		 COUNT(CASE WHEN provider_id = ? THEN 1 END) AS adsSupportedMovieCount,
+		 COUNT(*) AS totalAvailabilityRelationshipCount,
+		 COUNT(DISTINCT tmdb_id) AS availabilityPerMovieCount
+		 FROM movie_watch_providers WHERE region = 'US'`,
+	).bind(STREAMS_WITH_ADS_PROVIDER_ID, STREAMS_WITH_ADS_PROVIDER_ID, STREAMS_WITH_ADS_PROVIDER_ID)
+		.first<Pick<MovieListLoadCounts, "watchProviderCount" | "watchProviderPerMovieCount" | "adsSupportedMovieCount" | "totalAvailabilityRelationshipCount" | "availabilityPerMovieCount">>());
 	return {
-		count: row?.count ?? 0,
-		imdbRatingCount: row?.imdbRatingCount ?? 0,
-		imdbVoteCount: row?.imdbVoteCount ?? 0,
-		releaseDateCount: row?.releaseDateCount ?? 0,
-		certificationCount: row?.certificationCount ?? 0,
-		popularityCount: row?.popularityCount ?? 0,
-		genreCount: row?.genreCount ?? 0,
-		genrePerMovieCount: row?.genrePerMovieCount ?? 0,
-		watchProviderCount: row?.watchProviderCount ?? 0,
-		watchProviderPerMovieCount: row?.watchProviderPerMovieCount ?? 0,
-		adsSupportedMovieCount: row?.adsSupportedMovieCount ?? 0,
-		totalAvailabilityRelationshipCount:
-			row?.totalAvailabilityRelationshipCount ?? 0,
-		availabilityPerMovieCount: row?.availabilityPerMovieCount ?? 0,
+		genreCount: genres?.genreCount ?? 0,
+		genrePerMovieCount: genres?.genrePerMovieCount ?? 0,
+		watchProviderCount: providers?.watchProviderCount ?? 0,
+		watchProviderPerMovieCount: providers?.watchProviderPerMovieCount ?? 0,
+		adsSupportedMovieCount: providers?.adsSupportedMovieCount ?? 0,
+		totalAvailabilityRelationshipCount: providers?.totalAvailabilityRelationshipCount ?? 0,
+		availabilityPerMovieCount: providers?.availabilityPerMovieCount ?? 0,
 	};
 }
 
-async function getMovieListPotentialLoadCounts(
-	env: Env,
-): Promise<MovieListLoadCounts> {
-	const row = await env.DB.prepare(
-		`WITH movie_list_source AS (
-		   SELECT
-		     tmdb.tmdb_id,
-		     tmdb.title,
-		     tmdb.poster_path,
-		     tmdb.release_date,
-		     tmdb.us_certification,
-		     imdb.average_rating AS imdb_rating,
-		     imdb.num_votes AS imdb_vote_count,
-		     COALESCE(tmdb.popularity, 0) AS popularity
-		   FROM tmdb_movies_staging AS tmdb
-		   LEFT JOIN imdb_ratings_staging AS imdb
-		     ON imdb.imdb_id = tmdb.imdb_id
-		   WHERE tmdb.tmdb_enriched_at IS NOT NULL
-		     AND tmdb.tmdb_enrichment_error IS NULL
-		     AND tmdb.poster_path IS NOT NULL
-		     AND tmdb.poster_path <> ''
-		 )
-		 SELECT
-			   COUNT(*) AS count,
-			   COUNT(imdb_rating) AS imdbRatingCount,
-			   COUNT(imdb_vote_count) AS imdbVoteCount,
-			   COUNT(release_date) AS releaseDateCount,
-			   COUNT(us_certification) AS certificationCount,
-			   COUNT(popularity) AS popularityCount,
-			   (SELECT COUNT(*) FROM movie_genres_staging) AS genreCount,
-			   (
-			     SELECT COUNT(DISTINCT tmdb_id)
-			     FROM movie_genres_staging
-			   ) AS genrePerMovieCount,
-			   (
-			     SELECT COUNT(*)
-			     FROM movie_watch_providers
-			     WHERE region = 'US'
-			       AND provider_id <> ?
-			   ) AS watchProviderCount,
-			   (
-			     SELECT COUNT(DISTINCT tmdb_id)
-			     FROM movie_watch_providers
-			     WHERE region = 'US'
-			       AND provider_id <> ?
-			   ) AS watchProviderPerMovieCount,
-			   (
-			     SELECT COUNT(*)
-			     FROM movie_watch_providers
-			     WHERE region = 'US'
-			       AND provider_id = ?
-			   ) AS adsSupportedMovieCount,
-			   (
-			     SELECT COUNT(*)
-			     FROM movie_watch_providers
-			     WHERE region = 'US'
-			   ) AS totalAvailabilityRelationshipCount,
-			   (
-			     SELECT COUNT(DISTINCT tmdb_id)
-			     FROM movie_watch_providers
-			     WHERE region = 'US'
-			   ) AS availabilityPerMovieCount
-			 FROM movie_list_source`,
-	)
-		.bind(
-			STREAMS_WITH_ADS_PROVIDER_ID,
-			STREAMS_WITH_ADS_PROVIDER_ID,
-			STREAMS_WITH_ADS_PROVIDER_ID,
-		)
-		.first<MovieListLoadCounts>();
-
+function movieValueCounts(row: MovieValueCounts | null): MovieValueCounts {
 	return {
 		count: row?.count ?? 0,
 		imdbRatingCount: row?.imdbRatingCount ?? 0,
@@ -253,15 +155,31 @@ async function getMovieListPotentialLoadCounts(
 		releaseDateCount: row?.releaseDateCount ?? 0,
 		certificationCount: row?.certificationCount ?? 0,
 		popularityCount: row?.popularityCount ?? 0,
-		genreCount: row?.genreCount ?? 0,
-		genrePerMovieCount: row?.genrePerMovieCount ?? 0,
-		watchProviderCount: row?.watchProviderCount ?? 0,
-		watchProviderPerMovieCount: row?.watchProviderPerMovieCount ?? 0,
-		adsSupportedMovieCount: row?.adsSupportedMovieCount ?? 0,
-		totalAvailabilityRelationshipCount:
-			row?.totalAvailabilityRelationshipCount ?? 0,
-		availabilityPerMovieCount: row?.availabilityPerMovieCount ?? 0,
 	};
+}
+
+export async function getMovieListCurrentCounts(env: Env): Promise<MovieListLoadCounts> {
+	const row = await readWithD1OverloadRetry(() => env.DB.prepare(
+		`SELECT COUNT(*) AS count, COUNT(imdb_rating) AS imdbRatingCount,
+		 COUNT(imdb_vote_count) AS imdbVoteCount, COUNT(release_date) AS releaseDateCount,
+		 COUNT(us_certification) AS certificationCount, COUNT(popularity) AS popularityCount
+		 FROM movie_list_items`,
+	).first<MovieValueCounts>());
+	return { ...movieValueCounts(row), ...await getRelationshipCounts(env, "movie_genres") };
+}
+
+export async function getMovieListPotentialLoadCounts(env: Env): Promise<MovieListLoadCounts> {
+	const row = await readWithD1OverloadRetry(() => env.DB.prepare(
+		`SELECT COUNT(*) AS count, COUNT(imdb.average_rating) AS imdbRatingCount,
+		 COUNT(imdb.num_votes) AS imdbVoteCount, COUNT(tmdb.release_date) AS releaseDateCount,
+		 COUNT(tmdb.us_certification) AS certificationCount,
+		 COUNT(COALESCE(tmdb.popularity, 0)) AS popularityCount
+		 FROM tmdb_movies_staging AS tmdb
+		 LEFT JOIN imdb_ratings_staging AS imdb ON imdb.imdb_id = tmdb.imdb_id
+		 WHERE tmdb.tmdb_enriched_at IS NOT NULL AND tmdb.tmdb_enrichment_error IS NULL
+		 AND tmdb.poster_path IS NOT NULL AND tmdb.poster_path <> ''`,
+	).first<MovieValueCounts>());
+	return { ...movieValueCounts(row), ...await getRelationshipCounts(env, "movie_genres_staging") };
 }
 
 export async function recordMovieListCurrentCountSnapshot(
@@ -353,6 +271,7 @@ export async function recordMovieListCurrentCountSnapshot(
 
 		return result;
 	} catch (error) {
+		await waitAfterD1Overload(error);
 		const lastError =
 			error instanceof Error
 				? error.message
@@ -526,6 +445,7 @@ export async function checkMovieListPotentialLoadCounts(
 
 		return result;
 	} catch (error) {
+		await waitAfterD1Overload(error);
 		const lastError =
 			error instanceof Error
 				? error.message

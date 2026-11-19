@@ -132,7 +132,9 @@
 				"max_batch_timeout": 10,
 				"max_retries": 10,
 				"dead_letter_queue": "movieapp-import-dead-letter-queue",
-				"max_concurrency": 5
+				"max_concurrency": 5,
+				// Give D1 time to recover from overload before spending another retry.
+				"retry_delay": 60
 			},
 			{
 				"queue": "movieapp-movie-list-build-queue",
@@ -140,7 +142,9 @@
 				"max_batch_timeout": 10,
 				"max_retries": 10,
 				"dead_letter_queue": "movieapp-import-dead-letter-queue",
-				"max_concurrency": 5
+				// Serialize heavy rebuild batches to leave D1 capacity for app requests.
+				"max_concurrency": 1,
+				"retry_delay": 60
 			},
 			{
 				"queue": "movieapp-cache-warm-queue",

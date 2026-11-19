@@ -203,10 +203,18 @@ export async function handleQueue(
 				const result = await finalizeTmdbPopularityRun(env, message.body);
 
 				if (result.pending) {
-					message.retry({ delaySeconds: 300 });
-				} else {
-					message.ack();
+					// Waiting for row imports is expected. Schedule a fresh check so
+					// waiting does not spend the retries reserved for database failures.
+					const finalizerCheckCount = (message.body.finalizerCheckCount ?? 0) + 1;
+					if (finalizerCheckCount > 24) {
+						throw new Error("TMDb popularity finalizer waited for incomplete rows for more than two hours.");
+					}
+					await env.TMDB_POPULARITY_QUEUE.send(
+						{ ...message.body, finalizerCheckCount },
+						{ delaySeconds: 300 },
+					);
 				}
+				message.ack();
 				continue;
 			}
 

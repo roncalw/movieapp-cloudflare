@@ -305,6 +305,16 @@ export async function processTmdbPopularityRows(
 	});
 }
 
+export async function getTmdbPopularitySnapshotCounts(env: Env, jobRunId: string) {
+	const counts = await env.DB.prepare(
+		`SELECT COUNT(*) AS stagedRows, COUNT(movie.tmdb_id) AS overlapRows
+		 FROM tmdb_movie_popularity_staging AS popularity
+		 LEFT JOIN movie_list_items AS movie ON movie.tmdb_id = popularity.tmdb_id
+		 WHERE popularity.load_run_id = ?`,
+	).bind(jobRunId).first<{ stagedRows: number; overlapRows: number }>();
+	return counts ?? { stagedRows: 0, overlapRows: 0 };
+}
+
 export async function finalizeTmdbPopularityRun(
 	env: Env,
 	message: TmdbPopularityFinalizeQueueMessage,
@@ -339,31 +349,19 @@ export async function finalizeTmdbPopularityRun(
 		};
 	}
 
-	const [stagingRow, movieListRow, overlapRow, previousRows] = await Promise.all([
-		env.DB.prepare(
-			`SELECT COUNT(*) AS stagedRows
-			 FROM tmdb_movie_popularity_staging
-			 WHERE load_run_id = ?`,
-		)
-			.bind(message.jobRunId)
-			.first<{ stagedRows: number }>(),
-		env.DB.prepare(
-			"SELECT COUNT(*) AS movieListRows FROM movie_list_items",
-		).first<{ movieListRows: number }>(),
-		env.DB.prepare(
-			`SELECT COUNT(*) AS overlapRows
-			 FROM movie_list_items AS movie
-			 JOIN tmdb_movie_popularity_staging AS popularity
-			   ON popularity.load_run_id = ?
-			  AND popularity.tmdb_id = movie.tmdb_id`,
-		)
-			.bind(message.jobRunId)
-			.first<{ overlapRows: number }>(),
-		getPreviousCompletedPopularityRowCount(env, message.jobRunId),
-	]);
-	const stagedRows = stagingRow?.stagedRows ?? 0;
+	// Count the staged rows and their Movie List matches in one indexed pass.
+	// A LEFT JOIN keeps exported IDs that are absent from Movie List in stagedRows,
+	// while COUNT(movie.tmdb_id) counts only the matching IDs for coverage.
+	// Run the remaining reads afterward so a failed read cannot leave parallel
+	// validation scans consuming D1 resources when the queue retries this message.
+	const snapshotCounts = await getTmdbPopularitySnapshotCounts(env, message.jobRunId);
+	const movieListRow = await env.DB.prepare(
+		"SELECT COUNT(*) AS movieListRows FROM movie_list_items",
+	).first<{ movieListRows: number }>();
+	const previousRows = await getPreviousCompletedPopularityRowCount(env, message.jobRunId);
+	const stagedRows = snapshotCounts.stagedRows;
 	const movieListRows = movieListRow?.movieListRows ?? 0;
-	const overlapRows = overlapRow?.overlapRows ?? 0;
+	const overlapRows = snapshotCounts.overlapRows;
 	const overlapRatio = movieListRows > 0 ? overlapRows / movieListRows : 0;
 	const previousRunRatio = previousRows > 0 ? stagedRows / previousRows : null;
 	const issues: string[] = [];

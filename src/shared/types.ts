@@ -84,6 +84,7 @@ export type TmdbPopularityQueueMessage = {
 
 export type TmdbPopularityFinalizeQueueMessage = {
 	kind: "tmdb-popularity-finalize";
+	finalizerCheckCount?: number;
 	jobRunId: string;
 	messageId: string;
 	sourceExportDate: string;

@@ -1,3 +1,4 @@
+import { countMovieListPopularityDifferences } from "./movieListDifferenceCounts";
 import { releaseImportJobLock } from "../jobs/importJobLocks";
 import {
 	failActiveImportJobRun,
@@ -9,6 +10,7 @@ import {
 	updateImportJobRunProgress,
 } from "../jobs/importJobRuns";
 import { logEvent } from "../shared/logging";
+import { readWithD1OverloadRetry } from "../shared/d1Overload";
 import type {
 	Env,
 	MovieListBuildCleanupQueueMessage,
@@ -526,6 +528,29 @@ export async function processMovieListPopularitySyncMessage(
 	};
 }
 
+export function prepareMovieListImdbCleanup(env: Env, message: MovieListBuildCleanupQueueMessage) {
+	// Optional OR predicates hide the ID bounds from SQLite's index planner.
+	// Omit an absent bound entirely so each cleanup message seeks directly to
+	// its own range, while the first and last ranges still cover malformed IDs.
+	const bounds: string[] = [];
+	const values: string[] = [];
+	if (message.lowerImdbIdInclusive != null) {
+		bounds.push("AND imdb_id >= ?"); values.push(message.lowerImdbIdInclusive);
+	}
+	if (message.upperImdbIdExclusive != null) {
+		bounds.push("AND imdb_id < ?"); values.push(message.upperImdbIdExclusive);
+	}
+	return env.DB.prepare(
+		`DELETE FROM imdb_ratings_staging_by_run
+		 WHERE load_run_id IN (
+		   SELECT job_run_id FROM import_job_runs
+		   WHERE job_name = ? AND status NOT IN ('queued', 'running')
+		   AND job_run_id <> ? AND job_run_id <> ?
+		 ) ${bounds.join(" ")}`,
+	).bind(IMDB_RATINGS_JOB_NAME, message.selectedRunId,
+		message.previousAppliedRunId ?? message.selectedRunId, ...values);
+}
+
 export async function processMovieListBuildCleanupMessage(
 	env: Env,
 	message: MovieListBuildCleanupQueueMessage,
@@ -546,28 +571,7 @@ export async function processMovieListBuildCleanupMessage(
 			: TMDB_POPULARITY_REFRESH_JOB_NAME;
 	const deleteStatement =
 		message.stage === "imdb-cleanup"
-			? env.DB.prepare(
-					`DELETE FROM imdb_ratings_staging_by_run
-					 WHERE load_run_id IN (
-					     SELECT job_run_id
-					     FROM import_job_runs
-					     WHERE job_name = ?
-					       AND status NOT IN ('queued', 'running')
-					       AND job_run_id <> ?
-					       AND job_run_id <> ?
-					   )
-					   AND (? IS NULL OR imdb_id >= ?)
-					   AND (? IS NULL OR imdb_id < ?)`,
-				)
-					.bind(
-						activeJobName,
-						message.selectedRunId,
-						message.previousAppliedRunId ?? message.selectedRunId,
-						message.lowerImdbIdInclusive ?? null,
-						message.lowerImdbIdInclusive ?? null,
-						message.upperImdbIdExclusive ?? null,
-						message.upperImdbIdExclusive ?? null,
-					)
+			? prepareMovieListImdbCleanup(env, message)
 			: env.DB.prepare(
 					`DELETE FROM tmdb_movie_popularity_staging
 					 WHERE load_run_id IN (
@@ -637,22 +641,8 @@ async function getCompletedPhaseMessageCount(
 	return row?.completedMessageCount ?? 0;
 }
 
-async function getPopularityDifferenceCount(
-	env: Env,
-	popularityRunId: string,
-) {
-	const row = await env.DB.prepare(
-		`SELECT COUNT(*) AS candidateRows
-		 FROM movie_list_items AS movie
-		 JOIN tmdb_movie_popularity_staging AS popularity
-		   ON popularity.load_run_id = ?
-		  AND popularity.tmdb_id = movie.tmdb_id
-		 WHERE movie.popularity IS NOT popularity.popularity`,
-	)
-		.bind(popularityRunId)
-		.first<{ candidateRows: number }>();
-
-	return row?.candidateRows ?? 0;
+async function getPopularityDifferenceCount(env: Env, popularityRunId: string) {
+	return countMovieListPopularityDifferences(env, popularityRunId);
 }
 
 async function getPreviouslyAppliedSourceRunId(
@@ -695,7 +685,7 @@ async function getOldStagingRowCount(
 		previousAppliedRunId: string | null;
 	},
 ) {
-	const row = await env.DB.prepare(
+	const row = await readWithD1OverloadRetry(() => env.DB.prepare(
 		`SELECT COUNT(*) AS oldRows
 		 FROM ${options.tableName}
 		 WHERE load_run_id <> ?
@@ -712,7 +702,7 @@ async function getOldStagingRowCount(
 			options.previousAppliedRunId ?? options.selectedRunId,
 			options.activeJobName,
 		)
-		.first<{ oldRows: number }>();
+		.first<{ oldRows: number }>());
 
 	return row?.oldRows ?? 0;
 }
@@ -722,7 +712,7 @@ async function getMaximumOldPopularityTmdbId(
 	selectedRunId: string,
 	previousAppliedRunId: string | null,
 ) {
-	const row = await env.DB.prepare(
+	const row = await readWithD1OverloadRetry(() => env.DB.prepare(
 		`SELECT MAX(tmdb_id) AS maxTmdbId
 		 FROM tmdb_movie_popularity_staging
 		 WHERE load_run_id <> ?
@@ -739,7 +729,7 @@ async function getMaximumOldPopularityTmdbId(
 			previousAppliedRunId ?? selectedRunId,
 			TMDB_POPULARITY_REFRESH_JOB_NAME,
 		)
-		.first<{ maxTmdbId: number | null }>();
+		.first<{ maxTmdbId: number | null }>());
 
 	return row?.maxTmdbId ?? 0;
 }
@@ -875,19 +865,16 @@ async function enqueuePopularityCleanup(
 		"$.popularitySourceJobRunId",
 		message.context.popularitySourceJobRunId,
 	);
-	const [candidateRows, maxTmdbId] = await Promise.all([
-		getOldStagingRowCount(env, {
-			tableName: "tmdb_movie_popularity_staging",
-			activeJobName: TMDB_POPULARITY_REFRESH_JOB_NAME,
-			selectedRunId: message.context.popularitySourceJobRunId,
-			previousAppliedRunId,
-		}),
-		getMaximumOldPopularityTmdbId(
-			env,
-			message.context.popularitySourceJobRunId,
-			previousAppliedRunId,
-		),
-	]);
+	const candidateRows = await getOldStagingRowCount(env, {
+		tableName: "tmdb_movie_popularity_staging",
+		activeJobName: TMDB_POPULARITY_REFRESH_JOB_NAME,
+		selectedRunId: message.context.popularitySourceJobRunId,
+		previousAppliedRunId,
+	});
+	const maxTmdbId = await getMaximumOldPopularityTmdbId(
+		env, message.context.popularitySourceJobRunId, previousAppliedRunId,
+	);
+
 	const context = {
 		...message.context,
 		popularityCleanupPreviousRunId: previousAppliedRunId,
