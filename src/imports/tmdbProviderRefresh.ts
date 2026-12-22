@@ -1,6 +1,7 @@
 import {
 	getTmdbMovieWatchProviders,
 	getTmdbUsAdsDiscoverPage,
+	getTmdbUsPaidDiscoverPage,
 	getTmdbUsFlatrateDiscoverPage,
 	getUsFlatrateProviderIdsFromWatchProviders,
 	isTerminalTmdbEnrichmentError,
@@ -101,6 +102,7 @@ type TmdbProviderRefreshDiscoveryProgress = {
 	status: "running" | "complete";
 	reason: string;
 	error?: string | null;
+	adsDiscovery?: TmdbProviderRefreshDiscoverySummary;
 	flatrateDiscovery: TmdbProviderRefreshDiscoverySummary | null;
 };
 
@@ -113,6 +115,9 @@ type TmdbProviderRefreshDiscoverySummary = {
 };
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+// US Discover reported about 108,000 paid titles before the first load.
+// After that, use the same 10% drop tolerance as the provider apply step.
+const FIRST_PAID_MOVIE_MINIMUM = 90_000;
 const TMDB_PROVIDER_REFRESH_BEGIN_DATE = "1874-01-01";
 const TMDB_PROVIDER_REFRESH_LOCK_MINUTES = 30;
 const TMDB_PROVIDER_REFRESH_STALE_RUN_MINUTES = 60;
@@ -374,6 +379,7 @@ function parseDiscoveryCheckpoint(
 		const status: TmdbProviderRefreshDiscoveryProgress["status"] =
 			parsed.status === "complete" ? "complete" : "running";
 		const monetizationType: TmdbWatchMonetizationType =
+			parsed.monetizationType === "rent|buy" ? "rent|buy" :
 			parsed.monetizationType === "ads" ? "ads" : "flatrate";
 
 		return {
@@ -454,27 +460,32 @@ async function saveDiscoveryCheckpoint(
 	checkpoint: TmdbProviderRefreshDiscoveryProgress,
 	candidateIds: number[] = [],
 ) {
-	const statements = candidateIds.map((tmdbId) => {
-		if (checkpoint.monetizationType === "ads") {
+	const statements = checkpoint.monetizationType === "rent|buy"
+		? [env.DB.prepare(
+			`INSERT OR IGNORE INTO us_paid_movies (load_run_id, tmdb_id)
+			 SELECT ?, value FROM json_each(?)`,
+		).bind(jobRunId, JSON.stringify(candidateIds))]
+		: candidateIds.map((tmdbId) => {
+			if (checkpoint.monetizationType === "ads") {
+				return env.DB.prepare(
+					`INSERT OR REPLACE INTO tmdb_us_ads_refresh_candidates (
+						tmdb_id,
+						load_run_id,
+						discovered_at
+					)
+					VALUES (?, ?, CURRENT_TIMESTAMP)`,
+				).bind(tmdbId, jobRunId);
+			}
+
 			return env.DB.prepare(
-				`INSERT OR REPLACE INTO tmdb_us_ads_refresh_candidates (
+				`INSERT OR REPLACE INTO tmdb_us_flatrate_movies_staging (
 					tmdb_id,
 					load_run_id,
 					discovered_at
 				)
 				VALUES (?, ?, CURRENT_TIMESTAMP)`,
 			).bind(tmdbId, jobRunId);
-		}
-
-		return env.DB.prepare(
-			`INSERT OR REPLACE INTO tmdb_us_flatrate_movies_staging (
-				tmdb_id,
-				load_run_id,
-				discovered_at
-			)
-			VALUES (?, ?, CURRENT_TIMESTAMP)`,
-		).bind(tmdbId, jobRunId);
-	});
+		});
 
 	statements.push(
 		env.DB.prepare(
@@ -565,10 +576,11 @@ async function processDiscoveryChunk(
 
 		const currentWindow = checkpoint.currentWindow;
 		const currentPage = checkpoint.currentPage ?? 1;
-		const getDiscoverPage =
-			checkpoint.monetizationType === "ads"
-				? getTmdbUsAdsDiscoverPage
-				: getTmdbUsFlatrateDiscoverPage;
+		const getDiscoverPage = {
+			flatrate: getTmdbUsFlatrateDiscoverPage,
+			ads: getTmdbUsAdsDiscoverPage,
+			"rent|buy": getTmdbUsPaidDiscoverPage,
+		}[checkpoint.monetizationType];
 		const discoverPage = await getDiscoverPage(
 			currentPage,
 			currentWindow.beginDate,
@@ -671,6 +683,19 @@ async function queueProviderRefreshCandidateRows(
 	endDate: string,
 	discovery: TmdbProviderRefreshDiscoveryProgress,
 ) {
+	const adsDiscovery = discovery.adsDiscovery;
+	const paidDiscovery = summarizeDiscovery(discovery);
+	const paidCount = await env.DB.prepare(
+		"SELECT COUNT(*) AS n FROM us_paid_movies WHERE load_run_id = ?",
+	).bind(jobRunId).first<number>("n");
+	const previousCount = await env.DB.prepare(
+		"SELECT movie_count FROM us_paid_snapshot WHERE id = 1",
+	).first<number>("movie_count");
+	// Reject empty or sharply reduced snapshots before queuing provider changes.
+	const minimum = previousCount ? Math.ceil(previousCount * 0.9) : FIRST_PAID_MOVIE_MINIMUM;
+	if (!adsDiscovery || !paidCount || paidCount < minimum) {
+		throw new Error("US rent or buy discovery incomplete: " + paidCount);
+	}
 	const rows = await getProviderRefreshCandidateRows(env, jobRunId);
 	const adsCandidateCount = await countAdsCandidateRows(env, jobRunId);
 	let queueMessages: TmdbProviderRefreshQueueMessage[] = [];
@@ -736,7 +761,10 @@ async function queueProviderRefreshCandidateRows(
 		.bind(jobRunId)
 		.run();
 
-	const adsDiscovery = summarizeDiscovery(discovery);
+	await env.DB.prepare(
+		`DELETE FROM us_paid_movies WHERE load_run_id <> ?
+		 AND load_run_id <> COALESCE((SELECT load_run_id FROM us_paid_snapshot WHERE id = 1), '')`,
+	).bind(jobRunId).run();
 	const flatrateDiscovery = discovery.flatrateDiscovery ?? {
 		pagesRead: 0,
 		rowsSeen: 0,
@@ -753,12 +781,14 @@ async function queueProviderRefreshCandidateRows(
 		adsSupportedMovieCount: adsCandidateCount,
 		flatrateDiscovery,
 		adsDiscovery,
-		pagesRead: flatrateDiscovery.pagesRead + adsDiscovery.pagesRead,
-		rowsSeen: flatrateDiscovery.rowsSeen + adsDiscovery.rowsSeen,
+		paidDiscovery,
+		paidCount,
+		pagesRead: flatrateDiscovery.pagesRead + adsDiscovery.pagesRead + paidDiscovery.pagesRead,
+		rowsSeen: flatrateDiscovery.rowsSeen + adsDiscovery.rowsSeen + paidDiscovery.rowsSeen,
 		windowsLoaded:
-			flatrateDiscovery.windowsLoaded + adsDiscovery.windowsLoaded,
+			flatrateDiscovery.windowsLoaded + adsDiscovery.windowsLoaded + paidDiscovery.windowsLoaded,
 		windowsSplit:
-			flatrateDiscovery.windowsSplit + adsDiscovery.windowsSplit,
+			flatrateDiscovery.windowsSplit + adsDiscovery.windowsSplit + paidDiscovery.windowsSplit,
 		pendingWindows: discovery.pendingWindows.length,
 		stoppedWindow: null,
 		stopReason: "end_of_windows",
@@ -923,6 +953,19 @@ export async function processTmdbProviderRefreshDiscoveryMessage(
 					messageId: `${message.jobRunId}-ads-discovery-000001`,
 					endDate: message.endDate,
 					attempt: 1,
+				});
+				return;
+			}
+
+			if (discovery.checkpoint.monetizationType === "ads") {
+				const paid = buildInitialDiscoveryCheckpoint(
+					message.endDate, "paid-discovery-started", "rent|buy",
+					discovery.checkpoint.flatrateDiscovery,
+				);
+				paid.adsDiscovery = summarizeDiscovery(discovery.checkpoint);
+				await saveDiscoveryCheckpoint(env, message.jobRunId, paid);
+				await sendProviderRefreshDiscoveryMessage(env, {
+					...message, messageId: message.jobRunId + "-paid-discovery-000001", attempt: 1,
 				});
 				return;
 			}

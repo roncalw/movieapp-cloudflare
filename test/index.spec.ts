@@ -468,6 +468,8 @@ describe('MovieApp Worker', () => {
 					poster_path: '/ikb6cZI8RXUqcxApMJmIdimAJ1X.jpg',
 					imdb_rating: 8.8,
 					original_language: 'en',
+					available_with_ads: false,
+					available_to_rent_or_buy: null,
 					available_with_subscription: true,
 					available_without_rent_or_purchase: true,
 				},
@@ -663,6 +665,7 @@ describe('MovieApp Worker', () => {
 				popularity: 500,
 				original_language: 'en',
 				available_with_subscription: 0,
+				available_with_ads: 1,
 				available_without_rent_or_purchase: 1,
 			},
 		]);
@@ -678,6 +681,8 @@ describe('MovieApp Worker', () => {
 		expect(response.headers.get('x-movieapp-cache')).toBe('MISS');
 		expect(body.movies[0]).toMatchObject({
 			poster_path: '/current-result.jpg',
+			available_with_ads: true,
+			available_to_rent_or_buy: null,
 			available_with_subscription: false,
 			available_without_rent_or_purchase: true,
 		});
@@ -730,6 +735,8 @@ describe('MovieApp Worker', () => {
 		expect(await response.json()).toEqual({
 			tmdb_id: 281979,
 			imdb_rating: 8.8,
+			available_with_ads: false,
+			available_to_rent_or_buy: null,
 			available_with_subscription: true,
 			available_without_rent_or_purchase: true,
 		});
@@ -737,10 +744,10 @@ describe('MovieApp Worker', () => {
 		expect(mock.getPreparedSql()).toContain('FROM movie_watch_providers');
 		expect(mock.getPreparedSql()).toContain("region = 'US'");
 		expect(mock.getPreparedSql()).toContain('provider_id <> ?');
-		expect(mock.getPreparedBindings()).toEqual([281979, 281979, -1, 281979]);
+		expect(mock.getPreparedBindings()).toEqual([281979, 281979, -1, 281979, 281979, 281979]);
 	});
 
-	it('returns a confirmed rent-or-purchase answer when no viewing-option row exists', async () => {
+	it('keeps paid availability unknown before the first snapshot', async () => {
 		const mock = createMockEnv([
 			{
 				imdb_rating: null,
@@ -755,6 +762,8 @@ describe('MovieApp Worker', () => {
 		expect(await response.json()).toEqual({
 			tmdb_id: 999999,
 			imdb_rating: null,
+			available_with_ads: false,
+			available_to_rent_or_buy: null,
 			available_with_subscription: false,
 			available_without_rent_or_purchase: false,
 		});
@@ -765,6 +774,7 @@ describe('MovieApp Worker', () => {
 			{
 				imdb_rating: 6.8,
 				available_with_subscription: 0,
+				available_with_ads: 1,
 				available_without_rent_or_purchase: 1,
 			},
 		]);
@@ -774,6 +784,8 @@ describe('MovieApp Worker', () => {
 		expect(await response.json()).toEqual({
 			tmdb_id: 123456,
 			imdb_rating: 6.8,
+			available_with_ads: true,
+			available_to_rent_or_buy: null,
 			available_with_subscription: false,
 			available_without_rent_or_purchase: true,
 		});
@@ -809,12 +821,16 @@ describe('MovieApp Worker', () => {
 				{
 					tmdb_id: 281979,
 					imdb_rating: 8.8,
+					available_with_ads: false,
+					available_to_rent_or_buy: null,
 					available_with_subscription: true,
 					available_without_rent_or_purchase: true,
 				},
 				{
 					tmdb_id: 999999,
 					imdb_rating: null,
+					available_with_ads: false,
+					available_to_rent_or_buy: null,
 					available_with_subscription: false,
 					available_without_rent_or_purchase: false,
 				},

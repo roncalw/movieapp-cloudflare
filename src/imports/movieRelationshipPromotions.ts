@@ -430,6 +430,12 @@ export async function promotePendingMovieWatchProviders(
 			));
 
 		await env.DB.batch([
+			// Publish paid availability in the same transaction as subscriptions and ads.
+			env.DB.prepare(
+				`INSERT OR REPLACE INTO us_paid_snapshot (id, load_run_id, movie_count)
+				 SELECT 1, ?, COUNT(*) FROM us_paid_movies WHERE load_run_id = ?
+				 HAVING COUNT(*) > 0`,
+			).bind(providerRefreshJobRunId, providerRefreshJobRunId),
 			env.DB.prepare(
 				`DELETE FROM movie_watch_providers
 				 WHERE (tmdb_id, provider_id, region) IN (

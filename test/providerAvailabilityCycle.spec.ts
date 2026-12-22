@@ -1,3 +1,5 @@
+import { processTmdbProviderRefreshDiscoveryMessage } from "../src/imports/tmdbProviderRefresh";
+import { getMovieCardDataByTmdbId, getMovieCardDataByTmdbIds } from "../src/httpRouting/movieSearch";
 import { env as testEnv } from "cloudflare:test";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -16,6 +18,10 @@ async function resetProviderCycleTables() {
 		the exact job-run links, and the JSON-backed cache source together.
 	*/
 	await testEnv.DB.batch([
+		testEnv.DB.prepare("DROP TABLE IF EXISTS us_paid_movies"),
+		testEnv.DB.prepare("DROP TABLE IF EXISTS us_paid_snapshot"),
+		testEnv.DB.prepare("CREATE TABLE us_paid_movies(load_run_id TEXT, tmdb_id INTEGER, PRIMARY KEY(load_run_id,tmdb_id)) WITHOUT ROWID"),
+		testEnv.DB.prepare("CREATE TABLE us_paid_snapshot(id INTEGER PRIMARY KEY, load_run_id TEXT, movie_count INTEGER)"),
 		testEnv.DB.prepare("DROP TABLE IF EXISTS import_job_locks"),
 		testEnv.DB.prepare("DROP TABLE IF EXISTS import_job_runs"),
 		testEnv.DB.prepare(
@@ -87,6 +93,56 @@ describe("independent provider availability cycle", () => {
 		await resetProviderCycleTables();
 	});
 
+	it("discovers paid movies after ads and rejects a partial list without changing live offers", async () => {
+		const send = vi.fn().mockResolvedValue(undefined);
+		const env = { DB: testEnv.DB, TMDB_API_KEY: "test-key", TMDB_ENRICHMENT_QUEUE: {send} } as unknown as Env;
+		await testEnv.DB.batch([
+			testEnv.DB.prepare("INSERT INTO us_paid_snapshot VALUES (1,'live',100000)"),
+			testEnv.DB.prepare("INSERT INTO import_job_runs(job_run_id,job_name,status,trigger) VALUES (?, 'tmdb-provider-refresh','running','cron')").bind(PROVIDER_REFRESH_JOB_RUN_ID),
+		]);
+		const types: string[] = [];
+		const fetchMock = vi.spyOn(globalThis,"fetch").mockImplementation(async input => {
+			types.push(new URL(String(input)).searchParams.get("with_watch_monetization_types")!);
+			return Response.json({page:1,total_pages:1,results:[{id:42},{id:42}]});
+		});
+		try {
+			await processTmdbProviderRefreshDiscoveryMessage(env, {
+				kind:"tmdb-provider-refresh-discovery",jobRunId:PROVIDER_REFRESH_JOB_RUN_ID,
+				endDate:"2026-12-20",messageId:"first",attempt:1,
+			});
+			await processTmdbProviderRefreshDiscoveryMessage(env,send.mock.calls[0][0]);
+			await processTmdbProviderRefreshDiscoveryMessage(env,send.mock.calls[1][0]);
+			expect(types).toEqual(["flatrate","ads","rent|buy"]);
+			expect(await testEnv.DB.prepare("SELECT COUNT(*) AS n FROM us_paid_movies").first("n")).toBe(1);
+			expect(await testEnv.DB.prepare("SELECT load_run_id FROM us_paid_snapshot").first("load_run_id")).toBe("live");
+			expect(send.mock.calls[2][0].attempt).toBe(2);
+		} finally {
+			fetchMock.mockRestore();
+		}
+	});
+
+	it("separates ads and subscriptions and reads paid offers only from the published snapshot", async () => {
+		const env = { DB: testEnv.DB } as Env;
+		await testEnv.DB.batch([
+			testEnv.DB.prepare("CREATE TABLE movie_list_items(tmdb_id INTEGER PRIMARY KEY, imdb_rating REAL)"),
+			testEnv.DB.prepare(`INSERT INTO movie_watch_providers
+				(tmdb_id, provider_id, region, promotion_run_id, promoted_at) VALUES
+				(1,8,'US','live',CURRENT_TIMESTAMP), (2,-1,'US','live',CURRENT_TIMESTAMP),
+				(3,8,'US','live',CURRENT_TIMESTAMP), (3,-1,'US','live',CURRENT_TIMESTAMP),
+				(4,8,'CA','live',CURRENT_TIMESTAMP)`),
+			testEnv.DB.prepare("INSERT INTO us_paid_movies VALUES ('live',4),('live',3),('partial',5)"),
+		]);
+		expect((await getMovieCardDataByTmdbId(env, 4)).available_to_rent_or_buy).toBeNull();
+		await testEnv.DB.prepare("INSERT INTO us_paid_snapshot VALUES (1,'live',2)").run();
+		const cards = await getMovieCardDataByTmdbIds(env, [1,2,3,4,5]);
+		expect(cards.map(card => [card.available_with_subscription,card.available_with_ads,
+			card.available_to_rent_or_buy,card.available_without_rent_or_purchase])).toEqual([
+			[true,false,false,true], [false,true,false,true], [true,true,true,true],
+			[false,false,true,false], [false,false,false,false],
+		]);
+		for (const card of cards) expect(await getMovieCardDataByTmdbId(env,card.tmdb_id)).toEqual(card);
+	});
+
 	it("applies one exact refresh, queues its cache warm, and validates completion", async () => {
 		const sendBatch = vi.fn().mockResolvedValue(undefined);
 		const env = {
@@ -149,11 +205,15 @@ describe("independent provider availability cycle", () => {
 			)
 			.run();
 
+		await testEnv.DB.prepare("INSERT INTO us_paid_movies VALUES (?,123),('other',456)").bind(PROVIDER_REFRESH_JOB_RUN_ID).run();
 		const started = await continueIndependentProviderAvailabilityCycle(
 			env,
 			PROVIDER_REFRESH_JOB_RUN_ID,
 		);
 
+		expect(await testEnv.DB.prepare("SELECT load_run_id,movie_count FROM us_paid_snapshot").first()).toEqual({
+			load_run_id: PROVIDER_REFRESH_JOB_RUN_ID, movie_count: 1,
+		});
 		expect(started).toMatchObject({
 			started: true,
 			providerRefreshJobRunId: PROVIDER_REFRESH_JOB_RUN_ID,

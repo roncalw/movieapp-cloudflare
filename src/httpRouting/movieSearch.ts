@@ -8,6 +8,8 @@ type MovieSearchListItem = {
 	imdb_rating: number | null;
 	original_language: string | null;
 	available_with_subscription: number | boolean;
+	available_with_ads: number;
+	available_to_rent_or_buy: number | null;
 	available_without_rent_or_purchase: number | boolean;
 };
 
@@ -20,6 +22,8 @@ type MovieCardDataRow = {
 	tmdb_id?: number;
 	imdb_rating: number | null;
 	available_with_subscription: number | boolean;
+	available_with_ads: number;
+	available_to_rent_or_buy: number | null;
 	available_without_rent_or_purchase: number | boolean;
 };
 
@@ -27,6 +31,8 @@ export type MovieCardData = {
 	tmdb_id: number;
 	imdb_rating: number | null;
 	available_with_subscription: boolean;
+	available_with_ads: boolean;
+	available_to_rent_or_buy: boolean | null;
 	available_without_rent_or_purchase: boolean;
 };
 
@@ -50,7 +56,7 @@ const MOVIE_SEARCH_STALE_SECONDS = 60 * 60 * 24;
 const MOVIE_SEARCH_CACHE_GENERATION_PARAM = '__movieListBuild';
 const MOVIE_SEARCH_PROVIDER_GENERATION_PARAM = '__providerApply';
 const MOVIE_SEARCH_RESPONSE_VERSION_PARAM = '__responseVersion';
-const MOVIE_SEARCH_RESPONSE_VERSION = 'playback-platform-families-v4';
+const MOVIE_SEARCH_RESPONSE_VERSION = 'us-paid-availability-v5';
 const MOVIE_SEARCH_GENRE_MATCH_PARAM = '__genreMatch';
 const MOVIE_SEARCH_GENRE_MATCH_VERSION = 'any-v1';
 const OTHER_DIRECT_PROVIDER_GROUP = 'other_direct';
@@ -170,6 +176,22 @@ export async function getMovieListImdbRatingByTmdbId(env: Env, tmdbId: number) {
 	};
 }
 
+// A missing snapshot means no paid refresh has been published yet.
+function offerColumns(id: 'requested.tmdb_id' | 'movie.tmdb_id' | '?') {
+	return `EXISTS (SELECT 1 FROM movie_watch_providers AS ad
+		WHERE ad.tmdb_id = ${id} AND ad.region = 'US' AND ad.provider_id = ${STREAMS_WITH_ADS_PROVIDER_ID}) AS available_with_ads,
+		(SELECT EXISTS (SELECT 1 FROM us_paid_movies AS paid
+			WHERE paid.load_run_id = active.load_run_id AND paid.tmdb_id = ${id})
+		 FROM us_paid_snapshot AS active WHERE active.id = 1) AS available_to_rent_or_buy`;
+}
+
+function offerFlags(row: MovieCardDataRow | null) {
+	return {
+		available_with_ads: row?.available_with_ads === 1,
+		available_to_rent_or_buy: row?.available_to_rent_or_buy == null ? null : row.available_to_rent_or_buy === 1,
+	};
+}
+
 export async function getMovieCardDataByTmdbId(env: Env, tmdbId: number) {
 	/*
 		This query always returns one answer, even when the movie is absent from
@@ -195,15 +217,16 @@ export async function getMovieCardDataByTmdbId(env: Env, tmdbId: number) {
 		      FROM movie_watch_providers
 		      WHERE tmdb_id = ?
 		        AND region = 'US'
-		    ) AS available_without_rent_or_purchase`,
+		    ) AS available_without_rent_or_purchase, ${offerColumns('?')}`,
 	)
-		.bind(tmdbId, tmdbId, STREAMS_WITH_ADS_PROVIDER_ID, tmdbId)
+		.bind(tmdbId, tmdbId, STREAMS_WITH_ADS_PROVIDER_ID, tmdbId, tmdbId, tmdbId)
 		.first<MovieCardDataRow>();
 
 	return {
 		tmdb_id: tmdbId,
 		imdb_rating: row?.imdb_rating ?? null,
 		available_with_subscription: row?.available_with_subscription === true || row?.available_with_subscription === 1,
+		...offerFlags(row),
 		available_without_rent_or_purchase: row?.available_without_rent_or_purchase === true || row?.available_without_rent_or_purchase === 1,
 	};
 }
@@ -262,7 +285,7 @@ export async function getMovieCardDataByTmdbIds(env: Env, tmdbIds: number[]): Pr
 		     FROM movie_watch_providers AS provider
 		     WHERE provider.tmdb_id = requested.tmdb_id
 		       AND provider.region = 'US'
-		   ) AS available_without_rent_or_purchase
+		   ) AS available_without_rent_or_purchase, ${offerColumns('requested.tmdb_id')}
 		 FROM requested_movies AS requested
 		 LEFT JOIN movie_list_items AS movie
 		   ON movie.tmdb_id = requested.tmdb_id
@@ -275,6 +298,7 @@ export async function getMovieCardDataByTmdbIds(env: Env, tmdbIds: number[]): Pr
 		tmdb_id: row.tmdb_id as number,
 		imdb_rating: row.imdb_rating ?? null,
 		available_with_subscription: row.available_with_subscription === true || row.available_with_subscription === 1,
+		...offerFlags(row),
 		available_without_rent_or_purchase: row.available_without_rent_or_purchase === true || row.available_without_rent_or_purchase === 1,
 	}));
 }
@@ -542,7 +566,7 @@ async function searchMovieListItems(env: Env, url: URL) {
 		    movie.popularity,
 		    movie.original_language,
 		    ${availableWithSubscriptionSql} AS available_with_subscription,
-		    ${availableWithoutRentOrPurchaseSql} AS available_without_rent_or_purchase
+		    ${availableWithoutRentOrPurchaseSql} AS available_without_rent_or_purchase, ${offerColumns('movie.tmdb_id')}
 		  FROM movie_list_items AS movie${movieIndexHint}
 		  WHERE movie.release_date >= ?
 		    AND movie.release_date <= ?`,
@@ -731,6 +755,7 @@ async function searchMovieListItems(env: Env, url: URL) {
 	const movies = pageRows.map(({ imdb_vote_count: _imdbVoteCount, popularity: _popularity, ...movie }) => ({
 		...movie,
 		available_with_subscription: movie.available_with_subscription === true || movie.available_with_subscription === 1,
+		...offerFlags(movie),
 		available_without_rent_or_purchase: movie.available_without_rent_or_purchase === true || movie.available_without_rent_or_purchase === 1,
 	}));
 

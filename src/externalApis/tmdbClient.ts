@@ -11,7 +11,7 @@ export type TmdbDiscoverResult = {
 	adult?: boolean;
 };
 
-export type TmdbWatchMonetizationType = "flatrate" | "ads";
+export type TmdbWatchMonetizationType = "flatrate" | "ads" | "rent|buy";
 
 type TmdbDiscoverPage = {
 	page: number;
@@ -232,6 +232,23 @@ export async function getTmdbUsAdsDiscoverPage(
 ) {
 	return getTmdbUsWatchMonetizationDiscoverPage(
 		"ads",
+		page,
+		beginDate,
+		env,
+		endDate,
+		retryOptions,
+	);
+}
+
+export async function getTmdbUsPaidDiscoverPage(
+	page: number,
+	beginDate: string,
+	env: Env,
+	endDate?: string,
+	retryOptions?: TmdbFetchRetryOptions,
+) {
+	return getTmdbUsWatchMonetizationDiscoverPage(
+		"rent|buy",
 		page,
 		beginDate,
 		env,
