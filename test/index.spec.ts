@@ -737,6 +737,7 @@ describe('MovieApp Worker', () => {
 			imdb_rating: 8.8,
 			available_with_ads: false,
 			available_to_rent_or_buy: null,
+			available_in_theaters: false,
 			available_with_subscription: true,
 			available_without_rent_or_purchase: true,
 		});
@@ -744,7 +745,7 @@ describe('MovieApp Worker', () => {
 		expect(mock.getPreparedSql()).toContain('FROM movie_watch_providers');
 		expect(mock.getPreparedSql()).toContain("region = 'US'");
 		expect(mock.getPreparedSql()).toContain('provider_id <> ?');
-		expect(mock.getPreparedBindings()).toEqual([281979, 281979, -1, 281979, 281979, 281979]);
+		expect(mock.getPreparedBindings()).toEqual([281979, 281979, -1, 281979, 281979, 281979, 281979]);
 	});
 
 	it('keeps paid availability unknown before the first snapshot', async () => {
@@ -764,6 +765,7 @@ describe('MovieApp Worker', () => {
 			imdb_rating: null,
 			available_with_ads: false,
 			available_to_rent_or_buy: null,
+			available_in_theaters: false,
 			available_with_subscription: false,
 			available_without_rent_or_purchase: false,
 		});
@@ -786,6 +788,7 @@ describe('MovieApp Worker', () => {
 			imdb_rating: 6.8,
 			available_with_ads: true,
 			available_to_rent_or_buy: null,
+			available_in_theaters: false,
 			available_with_subscription: false,
 			available_without_rent_or_purchase: true,
 		});
@@ -823,6 +826,7 @@ describe('MovieApp Worker', () => {
 					imdb_rating: 8.8,
 					available_with_ads: false,
 					available_to_rent_or_buy: null,
+			available_in_theaters: false,
 					available_with_subscription: true,
 					available_without_rent_or_purchase: true,
 				},
@@ -831,6 +835,7 @@ describe('MovieApp Worker', () => {
 					imdb_rating: null,
 					available_with_ads: false,
 					available_to_rent_or_buy: null,
+			available_in_theaters: false,
 					available_with_subscription: false,
 					available_without_rent_or_purchase: false,
 				},

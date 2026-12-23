@@ -1,3 +1,5 @@
+import { sendSmtpEmail } from "../src/notifications/smtpClient";
+vi.mock("../src/notifications/smtpClient", () => ({ sendSmtpEmail: vi.fn() }));
 import { processTmdbProviderRefreshDiscoveryMessage } from "../src/imports/tmdbProviderRefresh";
 import { getMovieCardDataByTmdbId, getMovieCardDataByTmdbIds } from "../src/httpRouting/movieSearch";
 import { env as testEnv } from "cloudflare:test";
@@ -18,6 +20,10 @@ async function resetProviderCycleTables() {
 		the exact job-run links, and the JSON-backed cache source together.
 	*/
 	await testEnv.DB.batch([
+		testEnv.DB.prepare("DROP TABLE IF EXISTS us_theater_movies"),
+		testEnv.DB.prepare("DROP TABLE IF EXISTS us_theater_refresh"),
+		testEnv.DB.prepare("CREATE TABLE us_theater_movies(tmdb_id INTEGER PRIMARY KEY)"),
+		testEnv.DB.prepare("CREATE TABLE us_theater_refresh(id INTEGER PRIMARY KEY, through_date TEXT, movie_count INTEGER)"),
 		testEnv.DB.prepare("DROP TABLE IF EXISTS us_paid_movies"),
 		testEnv.DB.prepare("DROP TABLE IF EXISTS us_paid_snapshot"),
 		testEnv.DB.prepare("CREATE TABLE us_paid_movies(load_run_id TEXT, tmdb_id INTEGER, PRIMARY KEY(load_run_id,tmdb_id)) WITHOUT ROWID"),
@@ -134,7 +140,9 @@ describe("independent provider availability cycle", () => {
 		]);
 		expect((await getMovieCardDataByTmdbId(env, 4)).available_to_rent_or_buy).toBeNull();
 		await testEnv.DB.prepare("INSERT INTO us_paid_snapshot VALUES (1,'live',2)").run();
+		await testEnv.DB.prepare("INSERT INTO us_theater_movies VALUES (3),(5)").run();
 		const cards = await getMovieCardDataByTmdbIds(env, [1,2,3,4,5]);
+		expect(cards.map(card => card.available_in_theaters)).toEqual([false,false,true,false,true]);
 		expect(cards.map(card => [card.available_with_subscription,card.available_with_ads,
 			card.available_to_rent_or_buy,card.available_without_rent_or_purchase])).toEqual([
 			[true,false,false,true], [false,true,false,true], [true,true,true,true],
@@ -143,7 +151,9 @@ describe("independent provider availability cycle", () => {
 		for (const card of cards) expect(await getMovieCardDataByTmdbId(env,card.tmdb_id)).toEqual(card);
 	});
 
-	it("applies one exact refresh, queues its cache warm, and validates completion", async () => {
+	it.each([
+		["cron", false], ["manual", false], ["cron", true],
+	] as const)("includes theaters in %s validation (incomplete feed: %s)", async (trigger, incomplete) => {
 		const sendBatch = vi.fn().mockResolvedValue(undefined);
 		const env = {
 			DB: testEnv.DB,
@@ -163,9 +173,9 @@ describe("independent provider availability cycle", () => {
 				error_count,
 				ended_at,
 				result_json
-			 ) VALUES (?, 'tmdb-provider-refresh', 'complete', 'cron', 2, 2, 2, 0, CURRENT_TIMESTAMP, '{}')`,
+			 ) VALUES (?, 'tmdb-provider-refresh', 'complete', ?, 2, 2, 2, 0, CURRENT_TIMESTAMP, '{}')`,
 		)
-			.bind(PROVIDER_REFRESH_JOB_RUN_ID)
+			.bind(PROVIDER_REFRESH_JOB_RUN_ID, trigger)
 			.run();
 
 		await testEnv.DB.prepare(
@@ -288,11 +298,51 @@ describe("independent provider availability cycle", () => {
 			.bind(started.cacheWarmJobRunId)
 			.run();
 
+		await testEnv.DB.prepare("UPDATE import_job_runs SET started_at='2026-12-23 02:15:00' WHERE job_run_id=?").bind(PROVIDER_REFRESH_JOB_RUN_ID).run();
+		await testEnv.DB.prepare("INSERT INTO us_theater_refresh VALUES (1,'2026-12-22',1)").run();
+		await testEnv.DB.prepare("INSERT INTO us_theater_movies VALUES (66)").run();
+		Object.assign(env, {
+			TMDB_API_KEY: "test-key", JOB_NOTIFICATION_EMAIL_ENABLED: "true",
+			JOB_NOTIFICATION_EMAIL_FROM: "from@example.test", JOB_NOTIFICATION_EMAIL_TO: "to@example.test",
+			JOB_SMTP_HOST: "example.test", JOB_SMTP_USERNAME: "test", JOB_SMTP_PASSWORD: "test",
+		});
+		const mail = vi.mocked(sendSmtpEmail).mockReset().mockResolvedValue({
+			messageId: "mock", smtpAcceptedReply: "250 accepted",
+		});
+		const fetchTheaters = vi.spyOn(globalThis,"fetch").mockResolvedValue(Response.json({
+			page:1,total_pages:1,results:incomplete ? [] : [{id:77,release_date:"2020-01-01"},{id:88,release_date:"2099-01-01"}],
+		}));
 		await finalizeProviderAvailabilityCycleForCacheRun(
 			env,
 			started.cacheWarmJobRunId as string,
 		);
 
+		fetchTheaters.mockRestore();
+		const messages = mail.mock.calls.map(call => call[1]);
+		expect(messages).toHaveLength(2);
+		const outcome = incomplete ? "FAILED" : "SUCCESS";
+		expect(messages[0].subject).toContain(outcome + ": In Theaters Refresh");
+		expect(messages[1].subject).toContain("Provider Refresh Job Summary Report: " + outcome);
+		expect(messages[1].text).toContain("In Theaters: " + (incomplete ? "failed" : "complete"));
+		expect(messages[1].text).toContain("Theater movies verified: " + (incomplete ? "unverified" : "1"));
+		expect(messages[1].text).toContain("Theater duration:");
+		expect(messages[1].text).toContain("Started at: 2026-12-23 02:15:00");
+		if (incomplete) expect(messages[1].text).toContain("Incomplete US theatrical results");
+		await finalizeProviderAvailabilityCycleForCacheRun(env, started.cacheWarmJobRunId as string);
+		expect(await testEnv.DB.prepare("SELECT COUNT(*) AS n FROM import_job_runs WHERE job_name='us-theaters-refresh'").first("n")).toBe(1);
+		const summary = await testEnv.DB.prepare(
+			"SELECT selected_count,processed_count,status,last_error FROM import_job_runs WHERE job_name='provider-availability-validation'",
+		).first();
+		expect(summary).toMatchObject({selected_count:4,processed_count:4,status:incomplete ? "failed" : "complete"});
+		if (incomplete) {
+			expect(summary?.last_error).toContain("In Theaters failed");
+			expect(await testEnv.DB.prepare("SELECT tmdb_id FROM us_theater_movies").first("tmdb_id")).toBe(66);
+			expect(await testEnv.DB.prepare("SELECT status FROM import_job_runs WHERE job_name='us-theaters-refresh'").first("status")).toBe("failed");
+			return;
+		}
+		expect(await testEnv.DB.prepare("SELECT status,trigger,updated_count FROM import_job_runs WHERE job_name='us-theaters-refresh'").first()).toEqual({status:"complete",trigger,updated_count:1});
+		expect(await testEnv.DB.prepare("SELECT through_date FROM us_theater_refresh").first("through_date")).toBe("2026-12-22");
+		expect((await testEnv.DB.prepare("SELECT tmdb_id FROM us_theater_movies").all()).results).toEqual([{tmdb_id:77}]);
 		const validation = await testEnv.DB.prepare(
 			`SELECT status, error_count, result_json
 			 FROM import_job_runs
@@ -316,6 +366,11 @@ describe("independent provider availability cycle", () => {
 			providerPromotionJobRunId: started.providerPromotionJobRunId,
 			cacheWarmJobRunId: started.cacheWarmJobRunId,
 			issueCount: 0,
+			theaterStatus: "complete",
+			theaterMovieCount: 1,
+			theaterJobRunId: expect.stringContaining("us-theaters-refresh"),
+			theaterDurationMs: expect.any(Number),
+			cycleDurationMs: expect.any(Number),
 		});
 		expect(remainingLocks?.count).toBe(0);
 	});

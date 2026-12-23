@@ -6,12 +6,13 @@
  * live-table application. Provider availability now has its own schedule, so
  * its successful completion must start the remaining work itself:
  *
- * Provider Refresh -> safety check -> live apply -> cache warm -> validation.
+ * Provider Refresh -> safety check -> live apply -> cache warm -> US theaters -> final validation.
  *
  * Every lookup below is tied to the exact refresh job-run ID. A newer, older,
  * retried, or manually started run can therefore never be mixed into the
  * middle of another provider cycle.
  */
+import { refreshUsTheaters } from "../imports/usTheaters";
 import { enqueueCacheWarmSearchJob } from "../cache/cacheWarmJob";
 import { CACHE_WARM_SEARCH_JOB_NAME } from "../cache/cacheWarmTypes";
 import {
@@ -243,6 +244,38 @@ async function findProviderValidationRun(
 	);
 }
 
+function utcTime(value: string) {
+	return Date.parse(value.includes("T") ? value : value.replace(" ", "T") + "Z");
+}
+
+async function runTheaterStage(env: Env, provider: ImportJobRunRow) {
+	const jobName = "us-theaters-refresh";
+	const trigger = normalizeTrigger(provider.trigger);
+	const providerRefreshJobRunId = provider.job_run_id;
+	const existing = await findRunByResultValue(env, jobName, "$.providerRefreshJobRunId", providerRefreshJobRunId);
+	if (existing) return existing;
+
+	const jobRunId = createImportJobRunId(jobName, trigger);
+	await createImportJobRun(env, { jobName, jobRunId, trigger });
+	let theater;
+	try {
+		theater = await refreshUsTheaters(env, utcTime(provider.started_at));
+		if (!theater.movies) throw new Error("Theater publication skipped because a newer list is live.");
+	} catch (error) {
+		await finishImportJobRun(env, jobRunId, {
+			status: "failed", errors: 1,
+			lastError: error instanceof Error ? error.message : "US theater refresh failed",
+			result: { providerRefreshJobRunId },
+		});
+		return getImportJobRunById(env, jobRunId);
+	}
+	await finishImportJobRun(env, jobRunId, {
+		status: "complete", selected: theater.movies, processed: theater.movies, updated: theater.movies,
+		result: { providerRefreshJobRunId, ...theater },
+	});
+	return getImportJobRunById(env, jobRunId);
+}
+
 async function validateProviderAvailabilityCycleUnlocked(
 	env: Env,
 	source: ProviderCycleSource,
@@ -333,13 +366,49 @@ async function validateProviderAvailabilityCycleUnlocked(
 		}
 	}
 
+	// Check the publication itself. A previous list can have the same count,
+	// so the theater job must also belong to this exact provider refresh.
+	let theaterRun: ImportJobRunRow | null = null;
+	let theaterMovieCount: number | null = null;
+	if (!issues.length && providerRefreshRun) {
+		try {
+			theaterRun = await runTheaterStage(env, providerRefreshRun);
+			const details = parseResultJson(theaterRun?.result_json ?? null);
+			if (!isCompleteWithoutErrors(theaterRun) || theaterRun.updated_count <= 0 ||
+				details.providerRefreshJobRunId !== source.providerRefreshJobRunId ||
+				details.movies !== theaterRun.updated_count || details.skipped) {
+				issues.push("In Theaters failed: " + (theaterRun?.last_error ?? "Missing or incomplete publication."));
+			} else {
+				const live = await env.DB.prepare(
+					"SELECT through_date, movie_count, (SELECT COUNT(*) FROM us_theater_movies) AS actual FROM us_theater_refresh WHERE id = 1",
+				).first<{ through_date: string; movie_count: number; actual: number }>();
+				theaterMovieCount = live?.actual ?? null;
+				if (!live || live.through_date !== details.end || live.movie_count !== details.movies || live.actual !== details.movies) {
+					issues.push("In Theaters published date or movie count does not match the live list.");
+				}
+			}
+		} catch (error) {
+			issues.push("In Theaters validation failed: " + (error instanceof Error ? error.message : String(error)));
+		}
+	}
+
+	const stages = [providerRefreshRun, providerPromotionRun, cacheWarmRun, theaterRun];
 	const endedAt = new Date().toISOString();
+	const cycleStartedAt = providerRefreshRun?.started_at ?? null;
+	const cycleDurationMs = cycleStartedAt ? Math.max(0, Date.parse(endedAt) - utcTime(cycleStartedAt)) : null;
+	const theaterDurationMs = theaterRun?.ended_at ? utcTime(theaterRun.ended_at) - utcTime(theaterRun.started_at) : null;
 	const result = {
 		jobRunId,
 		status: issues.length === 0 ? "complete" : "failed",
 		providerRefreshJobRunId: source.providerRefreshJobRunId,
 		providerPromotionJobRunId: source.providerPromotionJobRunId,
 		cacheWarmJobRunId: source.cacheWarmJobRunId,
+		theaterJobRunId: theaterRun?.job_run_id ?? null,
+		theaterStatus: theaterRun?.status ?? "not run",
+		theaterMovieCount,
+		theaterDurationMs,
+		cycleStartedAt,
+		cycleDurationMs,
 		issueCount: issues.length,
 		issues,
 		expectedCounts,
@@ -350,14 +419,14 @@ async function validateProviderAvailabilityCycleUnlocked(
 
 	await finishImportJobRun(env, jobRunId, {
 		status: result.status,
-		selected: 3,
-		processed: 3,
+		selected: stages.length,
+		processed: stages.filter(run => run?.ended_at).length,
 		updated: liveCounts?.totalAvailabilityRelationshipCount ?? 0,
 		errors: issues.length,
 		result,
 		lastError:
 			issues.length > 0
-				? `Provider availability validation found ${issues.length} issue(s).`
+				? issues.join(" ")
 				: null,
 	});
 

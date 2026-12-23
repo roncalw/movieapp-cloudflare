@@ -392,3 +392,15 @@ export function isTerminalTmdbEnrichmentError(error: unknown) {
 	const message = error instanceof Error ? error.message : String(error);
 	return message.includes("404 Not Found");
 }
+
+// Match TMDB Now Playing's limited and wide theatrical releases. Use the
+// regional release date so a foreign opening cannot qualify a US title.
+export function getUsTheaterPage(env: Env, start: string, end: string, page: number) {
+	const url = new URL('https://api.themoviedb.org/3/discover/movie');
+	url.search = new URLSearchParams({
+		region: 'US', with_release_type: '2|3', 'release_date.gte': start,
+		'release_date.lte': end, include_adult: 'false', include_video: 'false',
+		sort_by: 'popularity.desc', page: String(page),
+	}).toString();
+	return fetchTmdbJson<TmdbDiscoverPage>(url, env, { requestTimeoutMs: 12000 });
+}

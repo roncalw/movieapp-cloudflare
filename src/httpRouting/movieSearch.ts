@@ -19,6 +19,7 @@ type MovieListImdbRatingRow = {
 };
 
 type MovieCardDataRow = {
+	available_in_theaters: number;
 	tmdb_id?: number;
 	imdb_rating: number | null;
 	available_with_subscription: number | boolean;
@@ -28,6 +29,7 @@ type MovieCardDataRow = {
 };
 
 export type MovieCardData = {
+	available_in_theaters: boolean;
 	tmdb_id: number;
 	imdb_rating: number | null;
 	available_with_subscription: boolean;
@@ -185,7 +187,7 @@ function offerColumns(id: 'requested.tmdb_id' | 'movie.tmdb_id' | '?') {
 		 FROM us_paid_snapshot AS active WHERE active.id = 1) AS available_to_rent_or_buy`;
 }
 
-function offerFlags(row: MovieCardDataRow | null) {
+function offerFlags(row: Pick<MovieCardDataRow, 'available_with_ads' | 'available_to_rent_or_buy'> | null) {
 	return {
 		available_with_ads: row?.available_with_ads === 1,
 		available_to_rent_or_buy: row?.available_to_rent_or_buy == null ? null : row.available_to_rent_or_buy === 1,
@@ -217,9 +219,10 @@ export async function getMovieCardDataByTmdbId(env: Env, tmdbId: number) {
 		      FROM movie_watch_providers
 		      WHERE tmdb_id = ?
 		        AND region = 'US'
-		    ) AS available_without_rent_or_purchase, ${offerColumns('?')}`,
+		    ) AS available_without_rent_or_purchase, ${offerColumns('?')},
+            EXISTS (SELECT 1 FROM us_theater_movies WHERE tmdb_id = ?) AS available_in_theaters`,
 	)
-		.bind(tmdbId, tmdbId, STREAMS_WITH_ADS_PROVIDER_ID, tmdbId, tmdbId, tmdbId)
+		.bind(tmdbId, tmdbId, STREAMS_WITH_ADS_PROVIDER_ID, tmdbId, tmdbId, tmdbId, tmdbId)
 		.first<MovieCardDataRow>();
 
 	return {
@@ -227,6 +230,7 @@ export async function getMovieCardDataByTmdbId(env: Env, tmdbId: number) {
 		imdb_rating: row?.imdb_rating ?? null,
 		available_with_subscription: row?.available_with_subscription === true || row?.available_with_subscription === 1,
 		...offerFlags(row),
+		available_in_theaters: row?.available_in_theaters === 1,
 		available_without_rent_or_purchase: row?.available_without_rent_or_purchase === true || row?.available_without_rent_or_purchase === 1,
 	};
 }
@@ -285,7 +289,8 @@ export async function getMovieCardDataByTmdbIds(env: Env, tmdbIds: number[]): Pr
 		     FROM movie_watch_providers AS provider
 		     WHERE provider.tmdb_id = requested.tmdb_id
 		       AND provider.region = 'US'
-		   ) AS available_without_rent_or_purchase, ${offerColumns('requested.tmdb_id')}
+		   ) AS available_without_rent_or_purchase, ${offerColumns('requested.tmdb_id')},
+           EXISTS (SELECT 1 FROM us_theater_movies WHERE tmdb_id = requested.tmdb_id) AS available_in_theaters
 		 FROM requested_movies AS requested
 		 LEFT JOIN movie_list_items AS movie
 		   ON movie.tmdb_id = requested.tmdb_id
@@ -299,6 +304,7 @@ export async function getMovieCardDataByTmdbIds(env: Env, tmdbIds: number[]): Pr
 		imdb_rating: row.imdb_rating ?? null,
 		available_with_subscription: row.available_with_subscription === true || row.available_with_subscription === 1,
 		...offerFlags(row),
+		available_in_theaters: row?.available_in_theaters === 1,
 		available_without_rent_or_purchase: row.available_without_rent_or_purchase === true || row.available_without_rent_or_purchase === 1,
 	}));
 }

@@ -30,6 +30,7 @@ const JOB_NAME_TITLES: Record<string, string> = {
 	"movie-list-current-count-snapshot": "Movie List Current Count Snapshot",
 	"movie-list-potential-load-check": "Movie List Potential Load Safety Check",
 	"movie-watch-providers-promote": "Movie Watch Providers Apply Step",
+	"us-theaters-refresh": "In Theaters Refresh",
 	"provider-availability-validation": "Provider Refresh Job Summary Report",
 	"tmdb-enrich": "TMDB Full Detail Enrichment Job",
 	"tmdb-genre-lookup-refresh": "TMDB Genre Lookup Refresh Job",
@@ -96,7 +97,19 @@ function formatDateForRuntime(value: string | null) {
 	return `${value.replace(" ", "T")}Z`;
 }
 
+function providerSummary(run: NotificationJobRunRow) {
+	if (run.job_name !== "provider-availability-validation" || !run.result_json) return null;
+	try {
+		const result = JSON.parse(run.result_json);
+		return typeof result?.theaterStatus === "string" ? result : null;
+	} catch {
+		return null;
+	}
+}
+
 function getDurationMs(run: NotificationJobRunRow) {
+	const summary = providerSummary(run);
+	if (typeof summary?.cycleDurationMs === "number") return summary.cycleDurationMs;
 	const startedAt = Date.parse(formatDateForRuntime(run.started_at) ?? "");
 	const endedAt = Date.parse(formatDateForRuntime(run.ended_at) ?? "");
 
@@ -214,6 +227,7 @@ function getWeeklyValidationSummaryLines(run: NotificationJobRunRow) {
 }
 
 function buildEmailText(run: NotificationJobRunRow) {
+	const summary = providerSummary(run);
 	const durationText = formatDurationMs(getDurationMs(run));
 	const outcomeLabel = getEmailOutcomeLabel(run.status);
 	const lines = [
@@ -232,7 +246,14 @@ function buildEmailText(run: NotificationJobRunRow) {
 		`Error count: ${run.error_count}`,
 		`Provider rows inserted: ${run.provider_rows_inserted}`,
 		"",
-		`Started at: ${run.started_at}`,
+		...(summary ? [
+			`In Theaters: ${summary.theaterStatus}`,
+			`Theater movies verified: ${summary.theaterMovieCount ?? "unverified"}`,
+			`Theater duration: ${formatDurationMs(summary.theaterDurationMs ?? null)}`,
+			`Theater job run ID: ${summary.theaterJobRunId ?? "none"}`,
+			"",
+		] : []),
+		`Started at: ${summary?.cycleStartedAt ?? run.started_at}`,
 		`Ended at: ${run.ended_at ?? "not recorded"}`,
 		`Last error: ${run.last_error ?? "none"}`,
 		...getWeeklyValidationSummaryLines(run),
