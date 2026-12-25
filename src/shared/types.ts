@@ -124,6 +124,7 @@ export type MovieListBuildQueueContext = {
 		tmdbTerminalErrorRows: number;
 		movieListCandidateRows: number;
 	};
+	potentialLoadCheckJobRunId?: string;
 	genrePromotion: unknown;
 	imdbCleanupPreviousRunId?: string | null;
 	imdbCleanupCandidateRows?: number;

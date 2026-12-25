@@ -203,6 +203,7 @@ function getWeeklyValidationSummaryLines(run: NotificationJobRunRow) {
 	try {
 		const result = JSON.parse(run.result_json) as {
 			pipelineDate?: unknown;
+			recovery?: { movieListRunId: string; cacheWarmRunId: string };
 			issues?: Array<{ message?: unknown }>;
 			reconciledRunCount?: unknown;
 		};
@@ -210,6 +211,11 @@ function getWeeklyValidationSummaryLines(run: NotificationJobRunRow) {
 		const lines = [
 			"",
 			`Pipeline date: ${typeof result.pipelineDate === "string" ? result.pipelineDate : "not recorded"}`,
+			...(result.recovery ? [
+				"Manual recovery validation. The original scheduled run remains in the job history.",
+				`Recovered catalog: ${result.recovery.movieListRunId}`,
+				`Search cache: ${result.recovery.cacheWarmRunId}`,
+			] : []),
 			`Validation issues: ${issues.length}`,
 			`Jobs changed from running to failed: ${typeof result.reconciledRunCount === "number" ? result.reconciledRunCount : 0}`,
 		];

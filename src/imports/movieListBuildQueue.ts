@@ -1,3 +1,5 @@
+import { saveMovieListProgress } from "./movieListProgress";
+import { pauseBetweenBatches, countStagedMovies, MOVIE_LIST_BUILD_INSERT_CHUNK_ROWS } from "./movieListScan";
 import { countMovieListPopularityDifferences } from "./movieListDifferenceCounts";
 import { releaseImportJobLock } from "../jobs/importJobLocks";
 import {
@@ -7,7 +9,6 @@ import {
 	IMDB_RATINGS_JOB_NAME,
 	MOVIE_LIST_BUILD_JOB_NAME,
 	TMDB_POPULARITY_REFRESH_JOB_NAME,
-	updateImportJobRunProgress,
 } from "../jobs/importJobRuns";
 import { logEvent } from "../shared/logging";
 import { readWithD1OverloadRetry } from "../shared/d1Overload";
@@ -281,6 +282,7 @@ export async function enqueueMovieListPopularityQueueWork(
 		popularityQueueMessageCount: messages.length,
 		popularityTmdbIdRange: MOVIE_LIST_POPULARITY_TMDB_ID_RANGE,
 		readiness: context.readiness,
+		potentialLoadCheckJobRunId: context.potentialLoadCheckJobRunId,
 		genrePromotion: context.genrePromotion,
 		startedAt: context.startedAt,
 	};
@@ -291,10 +293,10 @@ export async function enqueueMovieListPopularityQueueWork(
 		finalizer removes the sentinel only after it verifies every range, performs
 		bounded staging cleanup, and records the final count snapshot.
 	*/
-	await updateImportJobRunProgress(env, jobRunId, {
+	await saveMovieListProgress(env, jobRunId, {
 		selected: totalSelectedRows + 1,
 		queued: totalSelectedRows + 1,
-		processed: context.baseUpdatedRows,
+		processed: context.baseSelectedRows,
 		updated: context.baseUpdatedRows,
 		result: initialResult,
 	});
@@ -410,12 +412,16 @@ async function recordMovieListQueueMessage(
 			options.lockOwner,
 		);
 
+	// These messages run one at a time. Pace the next delivery according to
+	// the time this write took, without requeueing or billing another message.
+	const writeStart = Date.now();
 	const batchResult = await env.DB.batch([
 		options.dataStatement,
 		insertStatement,
 		progressStatement,
 		lockHeartbeatStatement,
 	]);
+	await pauseBetweenBatches(writeStart);
 	const dataChangeCount = batchResult[0]?.meta.changes ?? 0;
 	const insertedCompletion = batchResult[1]?.meta.changes ?? 0;
 
@@ -674,7 +680,7 @@ async function getPreviouslyAppliedSourceRunId(
 	return row?.sourceRunId ?? null;
 }
 
-async function getOldStagingRowCount(
+export async function getOldStagingRowCount(
 	env: Env,
 	options: {
 		tableName:
@@ -685,26 +691,26 @@ async function getOldStagingRowCount(
 		previousAppliedRunId: string | null;
 	},
 ) {
-	const row = await readWithD1OverloadRetry(() => env.DB.prepare(
-		`SELECT COUNT(*) AS oldRows
-		 FROM ${options.tableName}
-		 WHERE load_run_id <> ?
-		   AND load_run_id <> ?
-		   AND load_run_id NOT IN (
-		     SELECT job_run_id
-		     FROM import_job_runs
-		     WHERE job_name = ?
-		       AND status IN ('queued', 'running')
-		   )`,
-	)
-		.bind(
-			options.selectedRunId,
-			options.previousAppliedRunId ?? options.selectedRunId,
-			options.activeJobName,
-		)
-		.first<{ oldRows: number }>());
-
-	return row?.oldRows ?? 0;
+	// Seek to the first row of each snapshot using its primary key. Counting
+	// every movie across weeks of retained imports in one statement can exhaust
+	// D1 before the cleanup queue even receives its first message.
+	let after = "";
+	let count = 0;
+	while (true) {
+		const next: { id: string } | null = await readWithD1OverloadRetry(() => env.DB.prepare(
+			`SELECT load_run_id AS id FROM ${options.tableName}
+			 WHERE load_run_id > ? ORDER BY load_run_id LIMIT 1`,
+		).bind(after).first<{ id: string }>());
+		if (!next?.id) return count;
+		after = next.id;
+		if (after === options.selectedRunId || after === options.previousAppliedRunId) continue;
+		const run = await readWithD1OverloadRetry(() => env.DB.prepare(
+			"SELECT status FROM import_job_runs WHERE job_name = ? AND job_run_id = ?",
+		).bind(options.activeJobName, after).first<{ status: string }>());
+		if (!run) throw new Error(`Missing import history for ${after}`);
+		if (run.status === "running" || run.status === "queued") continue;
+		count += await countStagedMovies(env, options.tableName, after);
+	}
 }
 
 async function getMaximumOldPopularityTmdbId(
@@ -713,24 +719,13 @@ async function getMaximumOldPopularityTmdbId(
 	previousAppliedRunId: string | null,
 ) {
 	const row = await readWithD1OverloadRetry(() => env.DB.prepare(
-		`SELECT MAX(tmdb_id) AS maxTmdbId
-		 FROM tmdb_movie_popularity_staging
-		 WHERE load_run_id <> ?
-		   AND load_run_id <> ?
-		   AND load_run_id NOT IN (
-		     SELECT job_run_id
-		     FROM import_job_runs
-		     WHERE job_name = ?
-		       AND status IN ('queued', 'running')
-		   )`,
-	)
-		.bind(
-			selectedRunId,
-			previousAppliedRunId ?? selectedRunId,
-			TMDB_POPULARITY_REFRESH_JOB_NAME,
-		)
+		`SELECT MAX((SELECT MAX(tmdb_id) FROM tmdb_movie_popularity_staging
+		             WHERE load_run_id = runs.job_run_id)) AS maxTmdbId
+		 FROM import_job_runs AS runs
+		 WHERE job_name = ? AND status NOT IN ('queued', 'running')
+		 AND job_run_id <> ? AND job_run_id <> ?`,
+	).bind(TMDB_POPULARITY_REFRESH_JOB_NAME, selectedRunId, previousAppliedRunId ?? selectedRunId)
 		.first<{ maxTmdbId: number | null }>());
-
 	return row?.maxTmdbId ?? 0;
 }
 
@@ -960,7 +955,7 @@ async function completeQueuedMovieListBuild(
 		dependencyRunDate: message.context.dependencyRunDate,
 		lastSuccessfulBuildEndedAt:
 			message.context.lastSuccessfulBuildEndedAt,
-		insertChunkRows: 10_000,
+		insertChunkRows: MOVIE_LIST_BUILD_INSERT_CHUNK_ROWS,
 		imdbUpdateChunkRows: 1_000,
 		popularityTmdbIdRange: MOVIE_LIST_POPULARITY_TMDB_ID_RANGE,
 		upsertedRows: message.context.upsertedRows,
@@ -997,6 +992,7 @@ async function completeQueuedMovieListBuild(
 			executionMode: "queued-ranges",
 		},
 		deletedRows: 0,
+		potentialLoadCheckJobRunId: message.context.potentialLoadCheckJobRunId,
 		genrePromotion: message.context.genrePromotion,
 		readiness: message.context.readiness,
 		currentCountSnapshot,
@@ -1014,7 +1010,7 @@ async function completeQueuedMovieListBuild(
 		selected: totalRows,
 		queued: totalRows,
 		processed: totalRows,
-		updated: totalRows,
+		updated: message.context.baseUpdatedRows + message.context.popularityCandidateRows,
 		errors: 0,
 		result,
 	});

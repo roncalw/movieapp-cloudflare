@@ -31,6 +31,12 @@ export async function createCacheWarmSearchJobRun(
 		source?: CacheWarmSource;
 	},
 ) {
+	// The search cache key includes the latest completed catalog. Record that
+	// same ID so a full warm can be verified even when recovery spans dates.
+	const catalog = await env.DB.prepare(
+		`SELECT job_run_id FROM import_job_runs WHERE job_name = 'movie-list-build'
+		 AND status = 'complete' ORDER BY started_at DESC LIMIT 1`,
+	).first<{ job_run_id: string }>();
 	await createImportJobRun(env, {
 		jobRunId: options.jobRunId,
 		jobName: CACHE_WARM_SEARCH_JOB_NAME,
@@ -54,6 +60,7 @@ export async function createCacheWarmSearchJobRun(
 				selectedEntryCount: options.selectedEntryCount,
 				pageLimit: options.pageLimit,
 				selectedGenres: options.selectedGenres,
+				movieListJobRunId: catalog?.job_run_id ?? null,
 				sourceKind: options.source?.kind ?? null,
 				providerRefreshJobRunId:
 					options.source?.kind === "provider-refresh"

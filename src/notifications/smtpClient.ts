@@ -19,7 +19,7 @@ export type SmtpConfig = {
 	password: string;
 };
 
-const SMTP_READ_TIMEOUT_MS = 15000;
+const SMTP_READ_TIMEOUT_MS = 30000;
 
 function encodeBase64(value: string) {
 	const bytes = new TextEncoder().encode(value);
@@ -112,24 +112,24 @@ class SmtpConnection {
 
 	async readReply() {
 		let reply = "";
+		let timer: ReturnType<typeof setTimeout> | undefined;
 		const timeout = new Promise<never>((_, reject) => {
-			setTimeout(
+			timer = setTimeout(
 				() => reject(new Error("SMTP read timed out.")),
 				SMTP_READ_TIMEOUT_MS,
 			);
 		});
 
-		while (!isReplyComplete(reply)) {
-			const result = await Promise.race([this.reader.read(), timeout]);
-
-			if (result.done) {
-				break;
+		try {
+			while (!isReplyComplete(reply)) {
+				const result = await Promise.race([this.reader.read(), timeout]);
+				if (result.done) break;
+				reply += this.decoder.decode(result.value, { stream: true });
 			}
-
-			reply += this.decoder.decode(result.value, { stream: true });
+			return reply;
+		} finally {
+			clearTimeout(timer);
 		}
-
-		return reply;
 	}
 
 	async command(command: string, expectedCodes: number[], commandName = command) {
@@ -141,6 +141,9 @@ class SmtpConnection {
 	}
 
 	async close() {
+		// A timed-out read still holds a pending promise. Cancel it before
+		// releasing the reader so cleanup cannot mask the actual delivery error.
+		await this.reader.cancel().catch(() => undefined);
 		this.reader.releaseLock();
 		this.writer.releaseLock();
 		await this.socket.close();
@@ -199,13 +202,15 @@ export async function sendSmtpEmail(
 			[250],
 			"message body",
 		);
-		await connection.command("QUIT", [221], "QUIT");
+		// The server has accepted the message. A disconnect during QUIT
+		// must not trigger a second delivery of the same report.
+		await connection.command("QUIT", [221], "QUIT").catch(() => undefined);
 
 		return {
 			messageId,
 			smtpAcceptedReply: smtpAcceptedReply.trim(),
 		};
 	} finally {
-		await connection.close();
+		await connection.close().catch(() => undefined);
 	}
 }

@@ -29,3 +29,16 @@ it('returns zero counts for empty inputs', async () => {
 	await db.batch(['movie_list_items','tmdb_movies_staging','imdb_ratings_staging','movie_genres','movie_genres_staging','movie_watch_providers'].map(table=>db.prepare(`DELETE FROM ${table}`)));
 	for(const counts of [await getMovieListCurrentCounts(e),await getMovieListPotentialLoadCounts(e)])expect(Object.values(counts).every(n=>n===0)).toBe(true);
 });
+
+it("checks only the chosen ratings import, including movies across range boundaries", async () => {
+	await db.batch([
+		db.prepare("CREATE TABLE imdb_ratings_staging_by_run (load_run_id TEXT, imdb_id TEXT, average_rating REAL, num_votes INTEGER, PRIMARY KEY(load_run_id, imdb_id))"),
+		db.prepare("INSERT INTO imdb_ratings_staging_by_run VALUES ('older','tt1',6,1),('chosen','tt2',8,200)"),
+		db.prepare("INSERT INTO tmdb_movies_staging VALUES (25000,'tt2','2026',NULL,2,'now',NULL,'poster'),(25001,'tt2','2026',NULL,2,'now',NULL,'poster')"),
+		db.prepare("INSERT INTO movie_genres_staging VALUES (25000,1),(25000,2),(25001,1)"),
+	]);
+	const counts = await getMovieListPotentialLoadCounts(e, {
+		mode: "run-separated", run: { job_run_id: "chosen" } as import("../src/jobs/importJobRuns").ImportJobRunRow,
+	});
+	expect(counts).toMatchObject({ count: 4, imdbRatingCount: 3, imdbVoteCount: 3, genreCount: 7, genrePerMovieCount: 5 });
+});

@@ -35,7 +35,7 @@ WITH top_movies AS (
     imdb_vote_count,
     popularity,
     last_refreshed_at
-  FROM movie_list_items INDEXED BY idx_movie_list_items_popularity
+  FROM movie_list_items INDEXED BY idx_movie_list_items_search_popularity_v2_cover
   WHERE release_date >= date('now', '-5 years', 'start of year')
     AND release_date <= date('now')
   ORDER BY

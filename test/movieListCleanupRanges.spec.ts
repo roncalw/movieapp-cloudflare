@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { beforeEach, expect, it } from "vitest";
-import { prepareMovieListImdbCleanup } from "../src/imports/movieListBuildQueue";
+import { getOldStagingRowCount, prepareMovieListImdbCleanup } from "../src/imports/movieListBuildQueue";
 import type { Env, MovieListBuildCleanupQueueMessage } from "../src/shared/types";
 const e=env as unknown as Env;const db=e.DB;
 function message(lower: string|null,upper: string|null): MovieListBuildCleanupQueueMessage {
@@ -32,4 +32,12 @@ it('uses both snapshot and ID bounds in the actual SQLite plan',async()=>{
 	prepareMovieListImdbCleanup(capture,message('tt100','tt101'));
 	const plan=await db.prepare('EXPLAIN QUERY PLAN '+sql).bind(...bindings).all<{detail:string}>();
 	expect(plan.results.map(r=>r.detail).join('\n')).toContain('load_run_id=? AND imdb_id>? AND imdb_id<?');
+});
+
+it("counts obsolete imports separately and reconciles after cleanup", async () => {
+	const options = { tableName: "imdb_ratings_staging_by_run" as const, activeJobName: "imdb-ratings",
+		selectedRunId: "selected", previousAppliedRunId: "previous" };
+	expect(await getOldStagingRowCount(e, options)).toBe(5);
+	await prepareMovieListImdbCleanup(e, message(null, null)).run();
+	expect(await getOldStagingRowCount(e, options)).toBe(0);
 });

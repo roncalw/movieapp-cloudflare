@@ -1,0 +1,360 @@
+{
+  "pipelineDate": "2026-12-20",
+  "weeklyValidationIssues": [],
+  "jobs": [
+    {
+      "job_run_id": "imdb-ratings-cron-1797728406794-fbc70ec0-bd3e-45dc-ba2f-51cec278e1fc",
+      "job_name": "imdb-ratings",
+      "trigger": "cron",
+      "status": "complete",
+      "selected_count": 1745006,
+      "processed_count": 1745006,
+      "updated_count": 1745005,
+      "error_count": 0,
+      "started_at": "2026-12-20 01:00:06",
+      "ended_at": "2026-12-20 01:21:20",
+      "notification_sent_at": "2026-12-20 01:21:22",
+      "notification_error": null
+    },
+    {
+      "job_run_id": "tmdb-primary-cron-1797735605321-9d695652-438d-49d1-8dbc-7db3b56b3981",
+      "job_name": "tmdb-primary",
+      "trigger": "cron",
+      "status": "complete",
+      "selected_count": 601,
+      "processed_count": 601,
+      "updated_count": 601,
+      "error_count": 0,
+      "started_at": "2026-12-20 03:00:05",
+      "ended_at": "2026-12-20 03:00:31",
+      "notification_sent_at": "2026-12-20 03:00:36",
+      "notification_error": null
+    },
+    {
+      "job_run_id": "tmdb-new-movie-details-cron-1797742823253-79341ef4-2429-4b0c-9ce8-e5d6c4185084",
+      "job_name": "tmdb-new-movie-details",
+      "trigger": "cron",
+      "status": "complete",
+      "selected_count": 545,
+      "processed_count": 545,
+      "updated_count": 545,
+      "error_count": 0,
+      "started_at": "2026-12-20 05:00:23",
+      "ended_at": "2026-12-20 05:00:49",
+      "notification_sent_at": "2026-12-20 05:00:51",
+      "notification_error": null
+    },
+    {
+      "job_run_id": "tmdb-popularity-refresh-cron-1797750052510-7118033e-e48b-486a-b3a7-93ae33a77b92",
+      "job_name": "tmdb-popularity-refresh",
+      "trigger": "cron",
+      "status": "complete",
+      "selected_count": 1289709,
+      "processed_count": 1289709,
+      "updated_count": 1289708,
+      "error_count": 0,
+      "started_at": "2026-12-20 07:00:52",
+      "ended_at": "2026-12-20 07:32:46",
+      "notification_sent_at": "2026-12-20 07:32:48",
+      "notification_error": null
+    },
+    {
+      "job_run_id": "movie-list-build-manual-1797997646368-f80e8b38-4d50-4da5-9025-f756ab492acc",
+      "job_name": "movie-list-build",
+      "trigger": "manual",
+      "status": "complete",
+      "selected_count": 875691,
+      "processed_count": 875691,
+      "updated_count": 872456,
+      "error_count": 0,
+      "started_at": "2026-12-23 03:47:26",
+      "ended_at": "2026-12-23 04:15:00",
+      "notification_sent_at": "2026-12-23 04:15:02",
+      "notification_error": null
+    },
+    {
+      "job_run_id": "movie-list-potential-load-check-manual-1797997661246-75385750-8c0e-4612-93ba-a310e4579f81",
+      "job_name": "movie-list-potential-load-check",
+      "trigger": "manual",
+      "status": "complete",
+      "selected_count": 830278,
+      "processed_count": 830278,
+      "updated_count": 830278,
+      "error_count": 0,
+      "started_at": "2026-12-23 03:47:41",
+      "ended_at": "2026-12-23 03:48:17",
+      "notification_sent_at": "2026-12-23 03:48:26",
+      "notification_error": null
+    },
+    {
+      "job_run_id": "movie-genres-promote-manual-1797997706043-b04f33a5-ae5f-4bd1-ad48-ccf01995c7db",
+      "job_name": "movie-genres-promote",
+      "trigger": "manual",
+      "status": "complete",
+      "selected_count": 0,
+      "processed_count": 0,
+      "updated_count": 0,
+      "error_count": 0,
+      "started_at": "2026-12-23 03:48:26",
+      "ended_at": "2026-12-23 03:48:26",
+      "notification_sent_at": "2026-12-23 07:15:59",
+      "notification_error": null
+    },
+    {
+      "job_run_id": "movie-list-current-count-snapshot-manual-1797999270816-5f51a4d9-a153-4176-adee-f29086bd0fc3",
+      "job_name": "movie-list-current-count-snapshot",
+      "trigger": "manual",
+      "status": "complete",
+      "selected_count": 830280,
+      "processed_count": 830280,
+      "updated_count": 830280,
+      "error_count": 0,
+      "started_at": "2026-12-23 04:14:30",
+      "ended_at": "2026-12-23 04:14:57",
+      "notification_sent_at": "2026-12-23 04:15:00",
+      "notification_error": null
+    },
+    {
+      "job_run_id": "tmdb-provider-refresh-manual-1797999458370-2632795a-935c-4534-98e0-b2c5ec1fa59f",
+      "job_name": "tmdb-provider-refresh",
+      "trigger": "manual",
+      "status": "complete",
+      "selected_count": 89064,
+      "processed_count": 89064,
+      "updated_count": 0,
+      "error_count": 0,
+      "started_at": "2026-12-23 04:17:38",
+      "ended_at": "2026-12-23 06:31:30",
+      "notification_sent_at": "2026-12-23 06:31:33",
+      "notification_error": null
+    },
+    {
+      "job_run_id": "movie-watch-providers-promote-manual-1798007495761-fcfe91db-1507-481f-a2f9-567850442a00",
+      "job_name": "movie-watch-providers-promote",
+      "trigger": "manual",
+      "status": "complete",
+      "selected_count": 56,
+      "processed_count": 56,
+      "updated_count": 84,
+      "error_count": 0,
+      "started_at": "2026-12-23 06:31:34",
+      "ended_at": "2026-12-23 06:31:35",
+      "notification_sent_at": "2026-12-23 06:31:38",
+      "notification_error": null
+    },
+    {
+      "job_run_id": "cache-warm-search-manual-1798007499083-32f5786c-be3e-424c-97aa-8002926d7398",
+      "job_name": "cache-warm-search",
+      "trigger": "manual",
+      "status": "complete",
+      "selected_count": 3024,
+      "processed_count": 3024,
+      "updated_count": 6399,
+      "error_count": 0,
+      "started_at": "2026-12-23 06:31:39",
+      "ended_at": "2026-12-23 07:13:15",
+      "notification_sent_at": "2026-12-23 07:13:17",
+      "notification_error": null
+    },
+    {
+      "job_run_id": "provider-availability-validation-manual-1798009998279-daab59e6-5c0d-4864-a85e-db5e5dc92f4a",
+      "job_name": "provider-availability-validation",
+      "trigger": "manual",
+      "status": "complete",
+      "selected_count": 4,
+      "processed_count": 4,
+      "updated_count": 279768,
+      "error_count": 0,
+      "started_at": "2026-12-23 07:13:18",
+      "ended_at": "2026-12-23 07:13:23",
+      "notification_sent_at": "2026-12-23 07:13:25",
+      "notification_error": null
+    },
+    {
+      "job_run_id": "us-theaters-refresh-manual-1798009998921-d6e4297d-cc5f-4791-b49e-173b95293b81",
+      "job_name": "us-theaters-refresh",
+      "trigger": "manual",
+      "status": "complete",
+      "selected_count": 369,
+      "processed_count": 369,
+      "updated_count": 369,
+      "error_count": 0,
+      "started_at": "2026-12-23 07:13:18",
+      "ended_at": "2026-12-23 07:13:20",
+      "notification_sent_at": "2026-12-23 07:13:23",
+      "notification_error": null
+    },
+    {
+      "job_run_id": "weekly-import-validation-manual-1798010156582-a488efbe-e778-4cd0-9cf5-395db3224e9c",
+      "job_name": "weekly-import-validation",
+      "trigger": "manual",
+      "status": "complete",
+      "selected_count": 9,
+      "processed_count": 9,
+      "updated_count": 0,
+      "error_count": 0,
+      "started_at": "2026-12-23 07:15:56",
+      "ended_at": "2026-12-23 07:15:59",
+      "notification_sent_at": "2026-12-23 07:16:01",
+      "notification_error": null
+    }
+  ],
+  "live": {
+    "theaters": 369,
+    "paid": 108212,
+    "active_jobs": 0,
+    "active_locks": 0,
+    "observed_utc": "2026-12-23 07:17:09"
+  },
+  "audit": {
+    "id": "movie-list-build-manual-1797997646368-f80e8b38-4d50-4da5-9025-f756ab492acc",
+    "imdb": "imdb-ratings-cron-1797728406794-fbc70ec0-bd3e-45dc-ba2f-51cec278e1fc",
+    "pop": "tmdb-popularity-refresh-cron-1797750052510-7118033e-e48b-486a-b3a7-93ae33a77b92",
+    "totals": {
+      "eligible": 830278,
+      "in_catalog": 830278,
+      "missing_since_last_build": 0,
+      "metadata_differences": 0,
+      "catalog": 830280,
+      "matched_ratings": 414083,
+      "matched_popularity": 821904,
+      "rating_differences": 0,
+      "popularity_differences": 0
+    },
+    "reads": 4761915
+  },
+  "otherRows": [
+    {
+      "tmdb_id": 1655527,
+      "missing_source": 0,
+      "missing_details": 0,
+      "source_error": 0,
+      "missing_poster": 1
+    },
+    {
+      "tmdb_id": 1745981,
+      "missing_source": 0,
+      "missing_details": 0,
+      "source_error": 0,
+      "missing_poster": 1
+    }
+  ],
+  "result": {
+    "movie-list-build": {
+      "jobRunId": "movie-list-build-manual-1797997646368-f80e8b38-4d50-4da5-9025-f756ab492acc",
+      "trigger": "manual",
+      "executionMode": "queued-popularity-sync",
+      "movieListCount": 830280,
+      "dependencyRunDate": "2026-12-20",
+      "lastSuccessfulBuildEndedAt": "2026-11-18 05:52:11",
+      "insertChunkRows": 1000,
+      "imdbUpdateChunkRows": 1000,
+      "popularityTmdbIdRange": 10000,
+      "upsertedRows": 0,
+      "imdbSourceJobRunId": "imdb-ratings-cron-1797728406794-fbc70ec0-bd3e-45dc-ba2f-51cec278e1fc",
+      "imdbSourceMode": "run-separated",
+      "imdbRunWasExplicit": false,
+      "imdbSourceStartedAt": "2026-12-20 01:00:06",
+      "imdbSourceEndedAt": "2026-12-20 01:21:20",
+      "imdbSync": {
+        "candidateRows": 53999,
+        "updatedRows": 53999,
+        "remainingRows": 0,
+        "lastTmdbId": 1825555
+      },
+      "imdbStagingCleanup": {
+        "skipped": false,
+        "skipReason": null,
+        "selectedRunId": "imdb-ratings-cron-1797728406794-fbc70ec0-bd3e-45dc-ba2f-51cec278e1fc",
+        "previousAppliedRunId": "imdb-ratings-cron-1794704417615-d37a6762-84ff-491e-b1a3-a312f30a721d",
+        "deletedRows": 8682143,
+        "executionMode": "queued-ranges"
+      },
+      "popularitySourceJobRunId": "tmdb-popularity-refresh-cron-1797750052510-7118033e-e48b-486a-b3a7-93ae33a77b92",
+      "popularitySourceStartedAt": "2026-12-20 07:00:52",
+      "popularitySourceEndedAt": "2026-12-20 07:32:46",
+      "popularityRunWasExplicit": false,
+      "popularitySync": {
+        "candidateRows": 818457,
+        "updatedRows": 818457,
+        "remainingRows": 0,
+        "lastTmdbId": 1886365
+      },
+      "popularityStagingCleanup": {
+        "selectedRunId": "tmdb-popularity-refresh-cron-1797750052510-7118033e-e48b-486a-b3a7-93ae33a77b92",
+        "previousAppliedRunId": "tmdb-popularity-refresh-manual-1794976083420-077c3057-91bf-424a-8214-2e4c4fa406ee",
+        "deletedRows": 6394264,
+        "executionMode": "queued-ranges"
+      },
+      "deletedRows": 0,
+      "potentialLoadCheckJobRunId": "movie-list-potential-load-check-manual-1797997661246-75385750-8c0e-4612-93ba-a310e4579f81",
+      "genrePromotion": {
+        "jobRunId": "movie-genres-promote-manual-1797997706043-b04f33a5-ae5f-4bd1-ad48-ccf01995c7db",
+        "pendingMovieCount": 0,
+        "pendingGenreCount": 0,
+        "durationMs": 221
+      },
+      "readiness": {
+        "tmdbRows": 1034940,
+        "tmdbRowsMissingEnrichment": 0,
+        "tmdbTerminalErrorRows": 50,
+        "movieListCandidateRows": 3235,
+        "imdbRows": 1745005
+      },
+      "currentCountSnapshot": {
+        "jobRunId": "movie-list-current-count-snapshot-manual-1797999270816-5f51a4d9-a153-4176-adee-f29086bd0fc3",
+        "loadDate": "2026-12-23",
+        "counts": {
+          "count": 830280,
+          "imdbRatingCount": 415206,
+          "imdbVoteCount": 415206,
+          "releaseDateCount": 830278,
+          "certificationCount": 82263,
+          "popularityCount": 830280,
+          "genreCount": 1251747,
+          "genrePerMovieCount": 809867,
+          "watchProviderCount": 198074,
+          "watchProviderPerMovieCount": 89093,
+          "adsSupportedMovieCount": 81776,
+          "totalAvailabilityRelationshipCount": 279850,
+          "availabilityPerMovieCount": 124995
+        },
+        "durationMs": 27333
+      },
+      "startedAt": "2026-12-23T03:47:26.368Z",
+      "endedAt": "2026-12-23T04:15:00.297Z",
+      "durationMs": 1653929
+    },
+    "provider-availability-validation": {
+      "jobRunId": "provider-availability-validation-manual-1798009998279-daab59e6-5c0d-4864-a85e-db5e5dc92f4a",
+      "status": "complete",
+      "providerRefreshJobRunId": "tmdb-provider-refresh-manual-1797999458370-2632795a-935c-4534-98e0-b2c5ec1fa59f",
+      "providerPromotionJobRunId": "movie-watch-providers-promote-manual-1798007495761-fcfe91db-1507-481f-a2f9-567850442a00",
+      "cacheWarmJobRunId": "cache-warm-search-manual-1798007499083-32f5786c-be3e-424c-97aa-8002926d7398",
+      "theaterJobRunId": "us-theaters-refresh-manual-1798009998921-d6e4297d-cc5f-4791-b49e-173b95293b81",
+      "theaterStatus": "complete",
+      "theaterMovieCount": 369,
+      "theaterDurationMs": 2000,
+      "cycleStartedAt": "2026-12-23 04:17:38",
+      "cycleDurationMs": 10545244,
+      "issueCount": 0,
+      "issues": [],
+      "expectedCounts": {
+        "subscriptionRelationshipCount": 198017,
+        "subscriptionMovieCount": 89064,
+        "adsMovieCount": 81751,
+        "totalAvailabilityRelationshipCount": 279768,
+        "availabilityMovieCount": 124976
+      },
+      "liveCounts": {
+        "subscriptionRelationshipCount": 198017,
+        "subscriptionMovieCount": 89064,
+        "adsMovieCount": 81751,
+        "totalAvailabilityRelationshipCount": 279768,
+        "availabilityMovieCount": 124976
+      },
+      "unappliedChangeCount": 0,
+      "endedAt": "2026-12-23T07:13:23.244Z"
+    }
+  }
+}

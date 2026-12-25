@@ -1358,3 +1358,26 @@ describe('MovieApp Worker', () => {
 		expect(await response.json()).toEqual({ error: 'Not found.' });
 	});
 });
+
+describe('Manual catalog recovery', () => {
+	it.each([
+		['movie-list/rebuild-manual', 'tmdb-provider-refresh'],
+		['tmdb/provider-refresh-manual', 'movie-list-build'],
+	])('rejects %s when %s is active without starting another job', async (path, job) => {
+		const mock = createMockEnv([{ job_run_id: 'busy', job_name: job, status: 'running' }]);
+		const response = await worker.fetch(createManualAdminRequest('http://example.com/admin/import/' + path), mock.env);
+		expect(response.status).toBe(409);
+		expect(await response.json()).toMatchObject({ blockingJobRunId: 'busy' });
+		expect(mock.getPreparedCalls()).toHaveLength(1);
+		expect(mock.getPreparedBindings()).toEqual([job]);
+	});
+	it('requires both recovery IDs before attempting validation', async () => {
+		const mock = createMockEnv([]);
+		const response = await worker.fetch(
+			createManualAdminRequest('http://example.com/admin/import/weekly-validation-manual?runDate=2026-12-20&movieListRunId=movie-list-build-manual-id'),
+			mock.env,
+		);
+		expect(response.status).toBe(400);
+		expect(mock.getPrepareCount()).toBe(0);
+	});
+});

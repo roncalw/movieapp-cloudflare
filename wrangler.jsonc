@@ -124,6 +124,8 @@
 				"max_batch_timeout": 10,
 				"max_retries": 5,
 				"dead_letter_queue": "movieapp-import-dead-letter-queue",
+				// Wait beyond D1's ten-second overload window before redelivery.
+				"retry_delay": 60,
 				"max_concurrency": 1
 			},
 			{
@@ -152,6 +154,8 @@
 				"max_batch_timeout": 10,
 				"max_retries": 5,
 				"dead_letter_queue": "movieapp-import-dead-letter-queue",
+				// Wait beyond D1's ten-second overload window before redelivery.
+				"retry_delay": 60,
 				"max_concurrency": 1
 			},
 			{

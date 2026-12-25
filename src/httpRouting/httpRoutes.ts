@@ -3,6 +3,7 @@ import { enqueueCacheWarmSearchJob } from '../cache/cacheWarmJob';
 import { AppVersionRequestValidationError, getCachedAppVersionResponse } from './appVersion';
 import { checkMovieListPotentialLoadCounts, recordMovieListCurrentCountSnapshot } from '../imports/movieListLoadCounts';
 import {
+	getActiveImportJobRun,
 	getRecentImportJobRuns,
 	getRecentTmdbEnrichmentImportJobRuns,
 	IMDB_RATINGS_JOB_NAME,
@@ -515,12 +516,12 @@ export async function handleFetch(request: Request, env: Env, ctx?: ExecutionCon
 	}
 
 	if (url.pathname === '/admin/import/weekly-validation-manual') {
-		const allowedParams = new Set(['runDate']);
+		const allowedParams = new Set(['runDate', 'movieListRunId', 'cacheWarmRunId']);
 		for (const key of url.searchParams.keys()) {
 			if (!allowedParams.has(key)) {
 				return Response.json(
 					{
-						error: 'weekly-validation-manual only accepts the optional runDate query parameter.',
+						error: 'Use runDate alone or include both movieListRunId and cacheWarmRunId for a recovery.',
 					},
 					{ status: 400 },
 				);
@@ -532,8 +533,16 @@ export async function handleFetch(request: Request, env: Env, ctx?: ExecutionCon
 			return Response.json({ error: 'runDate must use YYYY-MM-DD format.' }, { status: 400 });
 		}
 
+		const movieListRunId = url.searchParams.get('movieListRunId');
+		const cacheWarmRunId = url.searchParams.get('cacheWarmRunId');
+		if ((movieListRunId !== null || cacheWarmRunId !== null) &&
+			(!runDate || !movieListRunId?.startsWith('movie-list-build-manual-') ||
+			 !cacheWarmRunId?.startsWith('cache-warm-search-') || movieListRunId.length > 200 || cacheWarmRunId.length > 200)) {
+			return Response.json({ error: 'Recovery validation requires the original runDate, manual movieListRunId and cacheWarmRunId.' }, { status: 400 });
+		}
+		const recovery = movieListRunId && cacheWarmRunId ? { movieListRunId, cacheWarmRunId } : undefined;
 		try {
-			return Response.json(await validateWeeklyImportPipeline(env, 'manual', { runDate }));
+			return Response.json(await validateWeeklyImportPipeline(env, 'manual', { runDate, recovery }));
 		} catch (error) {
 			return jobErrorResponse(error, WEEKLY_IMPORT_VALIDATION_JOB_NAME, '/admin/import/job-runs?jobName=weekly-import-validation&limit=1');
 		}
@@ -644,6 +653,10 @@ export async function handleFetch(request: Request, env: Env, ctx?: ExecutionCon
 		}
 
 		try {
+			const active = await getActiveImportJobRun(env, MOVIE_LIST_BUILD_JOB_NAME);
+			if (active) {
+				return Response.json({ error: 'Wait for the active database refresh to finish.', blockingJobRunId: active.job_run_id }, { status: 409 });
+			}
 			const result = await enqueueTmdbProviderRefreshJob(env, {
 				useLock: true,
 				trigger: 'manual',
@@ -842,6 +855,10 @@ export async function handleFetch(request: Request, env: Env, ctx?: ExecutionCon
 		}
 
 		try {
+			const active = await getActiveImportJobRun(env, TMDB_PROVIDER_REFRESH_JOB_NAME);
+			if (active) {
+				return Response.json({ error: 'Wait for the active database refresh to finish.', blockingJobRunId: active.job_run_id }, { status: 409 });
+			}
 			const result = await rebuildMovieListItems(env, 'manual', {
 				dependencyRunDate,
 				imdbRunId,

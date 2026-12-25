@@ -35,7 +35,7 @@
 --
 -- Performance shape:
 --   1. Read movie_list_items through the covering IMDb search index.
---   2. Return only fields that live in that index plus tmdb_id.
+--   2. Read the title from the movie row for each result.
 --   3. Check horror with an EXISTS lookup into movie_genres.
 --   4. Stop as soon as the first 20 matches are found.
 --
@@ -45,14 +45,13 @@
 --   movie_genres     -> genre membership
 --
 -- D1 walks high-rated movies first, then checks whether each movie has
--- genre 27. In remote testing this returned in roughly 10 ms for the current
--- dataset.
+-- genre 27.
 SELECT
   movie.tmdb_id,
   movie.title,
   movie.poster_path,
   movie.imdb_rating
-FROM movie_list_items AS movie INDEXED BY idx_movie_list_items_search_imdb_cover
+FROM movie_list_items AS movie INDEXED BY idx_movie_list_items_search_imdb_v2_cover
 WHERE movie.imdb_vote_count >= 5000
   AND movie.imdb_rating IS NOT NULL
   AND EXISTS (

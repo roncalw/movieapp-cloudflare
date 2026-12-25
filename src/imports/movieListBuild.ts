@@ -1,3 +1,7 @@
+import { saveMovieListProgress } from "./movieListProgress";
+import { pauseBetweenBatches, countStagedMovies, scanMovieRanges, MOVIE_LIST_BUILD_INSERT_CHUNK_ROWS } from "./movieListScan";
+import { getImdbSourceJoinSql, type MovieListImdbSource } from "./movieListImdbSource";
+export { getImdbSourceJoinSql } from "./movieListImdbSource";
 import {
 	acquireImportJobLock,
 	createJobOwner,
@@ -21,7 +25,6 @@ import {
 	TMDB_POPULARITY_REFRESH_JOB_NAME,
 	TMDB_PRIMARY_JOB_NAME,
 	type ImportJobRunRow,
-	updateImportJobRunProgress,
 } from "../jobs/importJobRuns";
 import {
 	checkImportJobDependencies,
@@ -42,6 +45,7 @@ type MovieListBuildReadiness = {
 	movieListCandidateRows: number;
 };
 
+
 type MovieListBuildChunk = {
 	chunkRows: number;
 	lastTmdbId: number | null;
@@ -61,13 +65,7 @@ type MovieListPopularitySyncResult = {
 	lastTmdbId: number;
 };
 
-type MovieListImdbSource = {
-	run: ImportJobRunRow;
-	mode: "legacy-time-window" | "run-separated";
-};
-
 const MOVIE_LIST_BUILD_LOCK_MINUTES = 240;
-const MOVIE_LIST_BUILD_INSERT_CHUNK_ROWS = 10000;
 const MOVIE_LIST_BUILD_IMDB_UPDATE_CHUNK_ROWS = 1000;
 const MOVIE_LIST_BUILD_POPULARITY_UPDATE_CHUNK_ROWS = 1000;
 const MOVIE_LIST_BUILD_PROGRESS_EVERY_ROWS = 100000;
@@ -97,22 +95,6 @@ export function getMovieListImdbSource(
 	}
 
 	return { run, mode: "legacy-time-window" };
-}
-
-export function getImdbSourceJoinSql(source: MovieListImdbSource) {
-	if (source.mode === "run-separated") {
-		return {
-			tableName: "imdb_ratings_staging_by_run",
-			predicate: "imdb.load_run_id = ?",
-			bindings: [source.run.job_run_id] as unknown[],
-		};
-	}
-
-	return {
-		tableName: "imdb_ratings_staging",
-		predicate: "imdb.imported_at >= ? AND imdb.imported_at <= ?",
-		bindings: [source.run.started_at, source.run.ended_at] as unknown[],
-	};
 }
 
 async function getPreviouslyAppliedSourceRunId(
@@ -253,31 +235,39 @@ export async function getMovieListBuildReadiness(
 	env: Env,
 	changedAfter: string | null,
 	imdbSource: MovieListImdbSource,
+	changedRanges?: { after: number; through: number; count: number }[],
 ): Promise<MovieListBuildReadiness> {
-	// Every TMDb record contributes to these counts. Compute the categories in
-	// one pass instead of repeatedly scanning the same large staging table.
-	const row = await readWithD1OverloadRetry(() => env.DB.prepare(
-		`SELECT COUNT(*) AS tmdbRows,
-		 COUNT(CASE WHEN tmdb_enriched_at IS NULL AND tmdb_enrichment_error IS NULL THEN 1 END) AS tmdbRowsMissingEnrichment,
-		 COUNT(CASE WHEN tmdb_enrichment_error IS NOT NULL THEN 1 END) AS tmdbTerminalErrorRows,
-		 COUNT(CASE WHEN tmdb_enriched_at IS NOT NULL
-		   AND tmdb_enrichment_error IS NULL
-		   AND poster_path IS NOT NULL AND poster_path <> ''
-		   AND (? IS NULL OR imported_at > ? OR tmdb_enriched_at > ?)
-		   THEN 1 END) AS movieListCandidateRows
-		 FROM tmdb_movies_staging`,
-	).bind(changedAfter, changedAfter, changedAfter).first<Omit<MovieListBuildReadiness, "imdbRows">>());
+	const totals = { tmdbRows: 0, tmdbRowsMissingEnrichment: 0, tmdbTerminalErrorRows: 0, movieListCandidateRows: 0 };
+	await scanMovieRanges(env, "tmdb_movies_staging", async (after, through) => {
+		const row = await readWithD1OverloadRetry(() => env.DB.prepare(
+			`SELECT COUNT(*) AS tmdbRows,
+			 COUNT(CASE WHEN tmdb_enriched_at IS NULL AND tmdb_enrichment_error IS NULL THEN 1 END) AS tmdbRowsMissingEnrichment,
+			 COUNT(CASE WHEN tmdb_enrichment_error IS NOT NULL THEN 1 END) AS tmdbTerminalErrorRows,
+			 COUNT(CASE WHEN tmdb_enriched_at IS NOT NULL
+			   AND tmdb_enrichment_error IS NULL
+			   AND poster_path IS NOT NULL AND poster_path <> ''
+			   AND (? IS NULL OR imported_at > ? OR tmdb_enriched_at > ?)
+			   THEN 1 END) AS movieListCandidateRows
+			 FROM tmdb_movies_staging NOT INDEXED WHERE tmdb_id > ? AND tmdb_id <= ?`,
+		).bind(changedAfter, changedAfter, changedAfter, after, through).first<Omit<MovieListBuildReadiness, "imdbRows">>());
+		if (!row) throw new Error("Missing readiness counts");
+		totals.tmdbRows += row.tmdbRows;
+		totals.tmdbRowsMissingEnrichment += row.tmdbRowsMissingEnrichment;
+		totals.tmdbTerminalErrorRows += row.tmdbTerminalErrorRows;
+		totals.movieListCandidateRows += row.movieListCandidateRows;
+		// Reuse the readiness scan. A sparse week should never require another
+		// search through the entire catalog just to find the first changed movie.
+		if (row.movieListCandidateRows) changedRanges?.push({ after, through, count: row.movieListCandidateRows });
+	});
+	if (imdbSource.mode === "run-separated") {
+		const imdbRows = await countStagedMovies(env, "imdb_ratings_staging_by_run", imdbSource.run.job_run_id);
+		return { ...totals, imdbRows };
+	}
 	const imdbSql = getImdbSourceJoinSql(imdbSource);
 	const imdb = await readWithD1OverloadRetry(() => env.DB.prepare(
 		`SELECT COUNT(*) AS imdbRows FROM ${imdbSql.tableName} AS imdb WHERE ${imdbSql.predicate}`,
 	).bind(...imdbSql.bindings).first<{ imdbRows: number }>());
-	return {
-		tmdbRows: row?.tmdbRows ?? 0,
-		imdbRows: imdb?.imdbRows ?? 0,
-		tmdbRowsMissingEnrichment: row?.tmdbRowsMissingEnrichment ?? 0,
-		tmdbTerminalErrorRows: row?.tmdbTerminalErrorRows ?? 0,
-		movieListCandidateRows: row?.movieListCandidateRows ?? 0,
-	};
+	return { ...totals, imdbRows: imdb?.imdbRows ?? 0 };
 }
 
 async function getLastSuccessfulMovieListBuildEndedAt(env: Env) {
@@ -296,43 +286,7 @@ async function getLastSuccessfulMovieListBuildEndedAt(env: Env) {
 	return row?.ended_at ?? null;
 }
 
-async function getNextMovieListBuildChunk(
-	env: Env,
-	lastTmdbId: number,
-	chunkRows: number,
-	changedAfter: string | null,
-) {
-	const row = await env.DB.prepare(
-		`SELECT
-		    COUNT(*) AS chunkRows,
-		    MAX(tmdb_id) AS lastTmdbId
-		 FROM (
-		    SELECT tmdb.tmdb_id
-		    FROM tmdb_movies_staging AS tmdb
-		    WHERE tmdb.tmdb_enriched_at IS NOT NULL
-		      AND tmdb.tmdb_enrichment_error IS NULL
-		      AND tmdb.poster_path IS NOT NULL
-		      AND tmdb.poster_path <> ''
-		      AND tmdb.tmdb_id > ?
-		      AND (
-		        ? IS NULL
-		        OR tmdb.imported_at > ?
-		        OR tmdb.tmdb_enriched_at > ?
-		      )
-		    ORDER BY tmdb.tmdb_id
-		    LIMIT ?
-		 )`,
-	)
-		.bind(lastTmdbId, changedAfter, changedAfter, changedAfter, chunkRows)
-		.first<MovieListBuildChunk>();
-
-	return {
-		chunkRows: row?.chunkRows ?? 0,
-		lastTmdbId: row?.lastTmdbId ?? null,
-	};
-}
-
-async function upsertMovieListItemsChunk(
+export async function upsertMovieListItemsChunk(
 	env: Env,
 	firstTmdbIdExclusive: number,
 	lastTmdbIdInclusive: number,
@@ -341,8 +295,8 @@ async function upsertMovieListItemsChunk(
 	popularityRun: ImportJobRunRow,
 ) {
 	const imdbSql = getImdbSourceJoinSql(imdbSource);
-	await env.DB.prepare(
-		`INSERT OR REPLACE INTO movie_list_items (
+	const result = await env.DB.prepare(
+		`INSERT INTO movie_list_items (
 			tmdb_id,
 			title,
 			poster_path,
@@ -365,7 +319,7 @@ async function upsertMovieListItemsChunk(
 			COALESCE(popularity.popularity, tmdb.popularity, 0) AS popularity,
 			tmdb.original_language,
 			CURRENT_TIMESTAMP AS last_refreshed_at
-		FROM tmdb_movies_staging AS tmdb
+		FROM tmdb_movies_staging AS tmdb NOT INDEXED
 		LEFT JOIN ${imdbSql.tableName} AS imdb
 			ON imdb.imdb_id = tmdb.imdb_id
 			AND ${imdbSql.predicate}
@@ -382,7 +336,16 @@ async function upsertMovieListItemsChunk(
 				  ? IS NULL
 				  OR tmdb.imported_at > ?
 				  OR tmdb.tmdb_enriched_at > ?
-				)`,
+				)
+		ON CONFLICT(tmdb_id) DO UPDATE SET
+			title = excluded.title, poster_path = excluded.poster_path,
+			release_date = excluded.release_date, us_certification = excluded.us_certification,
+			imdb_rating = excluded.imdb_rating, imdb_vote_count = excluded.imdb_vote_count,
+			popularity = excluded.popularity, original_language = excluded.original_language,
+			last_refreshed_at = excluded.last_refreshed_at
+		WHERE (title, poster_path, release_date, us_certification, imdb_rating, imdb_vote_count, popularity, original_language)
+		   IS NOT (excluded.title, excluded.poster_path, excluded.release_date, excluded.us_certification,
+		           excluded.imdb_rating, excluded.imdb_vote_count, excluded.popularity, excluded.original_language)`,
 	)
 		.bind(
 			...imdbSql.bindings,
@@ -394,6 +357,7 @@ async function upsertMovieListItemsChunk(
 			changedAfter,
 		)
 		.run();
+	return result.meta.changes;
 }
 
 export async function getMovieListImdbDifferenceCount(env: Env, imdbSource: MovieListImdbSource) {
@@ -486,7 +450,7 @@ export async function updateMovieListImdbDifferenceChunk(
 				 SET imdb_rating = imdb.average_rating,
 				     imdb_vote_count = imdb.num_votes,
 				     last_refreshed_at = CURRENT_TIMESTAMP
-				 FROM tmdb_movies_staging AS tmdb
+				 FROM tmdb_movies_staging AS tmdb NOT INDEXED
 				 CROSS JOIN ${imdbSql.tableName} AS imdb
 				   ON imdb.imdb_id = tmdb.imdb_id
 				  AND ${imdbSql.predicate}
@@ -523,7 +487,7 @@ async function synchronizeMovieListImdbValues(
 	trigger: "manual" | "cron",
 	imdbSource: MovieListImdbSource,
 	metadataCandidateRows: number,
-	metadataUpsertedRows: number,
+	metadataWrittenRows: number,
 	startedAtMs: number,
 	onUpdatedRows: (updatedRows: number) => void,
 ): Promise<MovieListImdbSyncResult> {
@@ -546,6 +510,7 @@ async function synchronizeMovieListImdbValues(
 			break;
 		}
 
+		const writeStart = Date.now();
 		const chunkUpdatedRows = await updateMovieListImdbDifferenceChunk(
 			env,
 			imdbSource,
@@ -562,6 +527,9 @@ async function synchronizeMovieListImdbValues(
 		lastTmdbId = chunk.lastTmdbId;
 		updatedRows += chunkUpdatedRows;
 		onUpdatedRows(updatedRows);
+		// Indexed rating changes are write-intensive. Leave time for requests
+		// from the app and the checkpoint that records this batch.
+		await pauseBetweenBatches(writeStart);
 
 		if (
 			updatedRows >= nextProgressLogAt ||
@@ -583,10 +551,10 @@ async function synchronizeMovieListImdbValues(
 				...progressResult,
 			});
 
-			await updateImportJobRunProgress(env, jobRunId, {
+			await saveMovieListProgress(env, jobRunId, {
 				selected: metadataCandidateRows + candidateRows,
-				processed: metadataUpsertedRows + updatedRows,
-				updated: metadataUpsertedRows + updatedRows,
+				processed: metadataCandidateRows + updatedRows,
+				updated: metadataWrittenRows + updatedRows,
 				result: progressResult,
 			});
 
@@ -746,9 +714,9 @@ async function synchronizeMovieListPopularityValues(
 				...progressResult,
 			});
 
-			await updateImportJobRunProgress(env, jobRunId, {
+			await saveMovieListProgress(env, jobRunId, {
 				selected: completedSelectedRows + candidateRows,
-				processed: completedUpdatedRows + updatedRows,
+				processed: completedSelectedRows + updatedRows,
 				updated: completedUpdatedRows + updatedRows,
 				result: progressResult,
 			});
@@ -832,6 +800,7 @@ export async function rebuildMovieListItems(
 	}
 
 	let trackedUpsertedRows = 0;
+	let metadataProcessed = 0;
 	let trackedImdbUpdatedRows = 0;
 	let trackedPopularityUpdatedRows = 0;
 	let releaseLockOnExit = true;
@@ -1029,16 +998,31 @@ export async function rebuildMovieListItems(
 		}
 
 		phase = "readiness";
+		const changedRanges: { after: number; through: number; count: number }[] = [];
 		const readiness = await getMovieListBuildReadiness(
 			env,
 			lastSuccessfulBuildEndedAt,
 			imdbSource,
+			changedRanges,
 		);
+
+		// A historical run can still say complete after its staging data has
+		// expired. Never publish or clean up a different run in that situation.
+		const expectedImdb = imdbRunResult.stagedRows;
+		if (!readiness.imdbRows || (typeof expectedImdb === "number" && readiness.imdbRows !== expectedImdb)) {
+			throw new Error(`IMDb staging has ${readiness.imdbRows} rows, expected ${expectedImdb ?? "a nonempty import"}.`);
+		}
+		const expectedPopularity = parseRunResult(popularityRun.result_json).stagedRows;
+		const popularityRows = await countStagedMovies(env, "tmdb_movie_popularity_staging", popularityRun.job_run_id);
+		if (!popularityRows || (typeof expectedPopularity === "number" && popularityRows !== expectedPopularity)) {
+			throw new Error(`Popularity staging has ${popularityRows} rows, expected ${expectedPopularity ?? "a nonempty import"}.`);
+		}
 
 		phase = "potential-load-check";
 		const potentialLoadCheck = await checkMovieListPotentialLoadCounts(
 			env,
 			trigger,
+			imdbSource,
 		);
 
 		if (potentialLoadCheck.shouldStopMovieListBuild) {
@@ -1073,38 +1057,24 @@ export async function rebuildMovieListItems(
 		const genrePromotion = await promotePendingMovieGenres(env, trigger);
 
 		phase = "metadata-update";
-		let lastTmdbId = 0;
 		let upsertedRows = 0;
 		let nextProgressLogAt = MOVIE_LIST_BUILD_PROGRESS_EVERY_ROWS;
-
-		while (true) {
-			const chunk = await getNextMovieListBuildChunk(
-				env,
-				lastTmdbId,
-				MOVIE_LIST_BUILD_INSERT_CHUNK_ROWS,
-				lastSuccessfulBuildEndedAt,
-			);
-
-			if (chunk.chunkRows === 0 || chunk.lastTmdbId === null) {
-				break;
+		for (const range of changedRanges) {
+			const step = range.count > MOVIE_LIST_BUILD_INSERT_CHUNK_ROWS
+				? MOVIE_LIST_BUILD_INSERT_CHUNK_ROWS : range.through - range.after;
+			const lastTmdbId = range.through;
+			for (let after = range.after; after < range.through; after += step) {
+				upsertedRows += await upsertMovieListItemsChunk(
+					env, after, Math.min(after + step, range.through),
+					lastSuccessfulBuildEndedAt, imdbSource, popularityRun,
+				);
 			}
-
-			await upsertMovieListItemsChunk(
-				env,
-				lastTmdbId,
-				chunk.lastTmdbId,
-				lastSuccessfulBuildEndedAt,
-				imdbSource,
-				popularityRun,
-			);
-
-			lastTmdbId = chunk.lastTmdbId;
-			upsertedRows += chunk.chunkRows;
+			metadataProcessed += range.count;
 			trackedUpsertedRows = upsertedRows;
 
 			if (
 				upsertedRows >= nextProgressLogAt ||
-				upsertedRows === readiness.movieListCandidateRows
+				metadataProcessed === readiness.movieListCandidateRows
 			) {
 				const progressResult = {
 					upsertedRows,
@@ -1119,9 +1089,9 @@ export async function rebuildMovieListItems(
 					...progressResult,
 				});
 
-				await updateImportJobRunProgress(env, jobRunId, {
+				await saveMovieListProgress(env, jobRunId, {
 					selected: readiness.movieListCandidateRows,
-					processed: upsertedRows,
+					processed: metadataProcessed,
 					updated: upsertedRows,
 					result: progressResult,
 				});
@@ -1132,6 +1102,9 @@ export async function rebuildMovieListItems(
 			}
 		}
 
+		if (upsertedRows > readiness.movieListCandidateRows) {
+			throw new Error(`Updated ${upsertedRows} metadata rows, expected ${readiness.movieListCandidateRows}.`);
+		}
 		phase = "imdb-sync";
 		const imdbSync = await synchronizeMovieListImdbValues(
 			env,
@@ -1176,6 +1149,7 @@ export async function rebuildMovieListItems(
 						readiness.movieListCandidateRows + imdbSync.candidateRows,
 					baseUpdatedRows: upsertedRows + imdbSync.updatedRows,
 					readiness,
+					potentialLoadCheckJobRunId: potentialLoadCheck.jobRunId,
 					genrePromotion,
 				},
 			);
@@ -1214,6 +1188,7 @@ export async function rebuildMovieListItems(
 		const countResult = await env.DB.prepare(
 			"SELECT COUNT(*) AS movie_list_count FROM movie_list_items",
 		).first<{ movie_list_count: number }>();
+		const currentCountSnapshot = await recordMovieListCurrentCountSnapshot(env, trigger);
 		const endedAtMs = Date.now();
 		const endedAt = new Date(endedAtMs).toISOString();
 		const result = {
@@ -1241,6 +1216,8 @@ export async function rebuildMovieListItems(
 			popularitySync,
 			popularityStagingCleanup,
 			deletedRows: 0,
+			potentialLoadCheckJobRunId: potentialLoadCheck.jobRunId,
+			currentCountSnapshot,
 			genrePromotion,
 			readiness,
 			startedAt,
@@ -1255,7 +1232,7 @@ export async function rebuildMovieListItems(
 				imdbSync.candidateRows +
 				popularitySync.candidateRows,
 			processed:
-				upsertedRows +
+				metadataProcessed +
 				imdbSync.updatedRows +
 				popularitySync.updatedRows,
 			updated:
@@ -1265,8 +1242,6 @@ export async function rebuildMovieListItems(
 			result,
 		});
 
-		const currentCountSnapshot =
-			await recordMovieListCurrentCountSnapshot(env, trigger);
 
 		logEvent("movie-list-build-end", {
 			...result,
@@ -1303,11 +1278,11 @@ export async function rebuildMovieListItems(
 		await finishImportJobRun(env, jobRunId, {
 			status: "cancelled",
 			selected:
-				trackedUpsertedRows +
+				metadataProcessed +
 				trackedImdbUpdatedRows +
 				trackedPopularityUpdatedRows,
 			processed:
-				trackedUpsertedRows +
+				metadataProcessed +
 				trackedImdbUpdatedRows +
 				trackedPopularityUpdatedRows,
 			updated:

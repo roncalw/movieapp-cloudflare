@@ -96,7 +96,9 @@ export async function getLatestImportJobRunForDate(
 		        last_progress_at,
 		        ended_at,
 		        last_error,
-		        result_json
+		        result_json,
+		        notification_sent_at,
+		        notification_error
 		 FROM import_job_runs
 		 WHERE job_name = ?
 		   AND started_at >= ? || ' 00:00:00'

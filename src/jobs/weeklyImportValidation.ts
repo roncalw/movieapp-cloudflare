@@ -1,6 +1,8 @@
+import { CACHE_WARM_GENRES } from "../cache/cacheGenreRegistry";
 import {
 	createImportJobRun,
 	createImportJobRunId,
+	getImportJobRunById,
 	failActiveImportJobRun,
 	finishImportJobRun,
 	IMDB_RATINGS_JOB_NAME,
@@ -266,18 +268,53 @@ export function getWeeklyImportValidationIssues(
 	return issues;
 }
 
+type RecoveryRuns = { movieListRunId: string; cacheWarmRunId: string };
+
+function jobDetails(run: ImportJobRunRow) {
+	return JSON.parse(run.result_json ?? "{}") as {
+		dependencyRunDate?: string;
+		potentialLoadCheckJobRunId?: string;
+		genrePromotion?: { jobRunId?: string };
+		currentCountSnapshot?: { jobRunId?: string };
+		movieListJobRunId?: string;
+		selectedGenreKey?: string | null;
+		selectedGenres?: string[];
+	};
+}
+
+export function getCatalogChainIssues(build: ImportJobRunRow, cache: ImportJobRunRow | null, runDate: string) {
+	const issues: WeeklyImportValidationIssue[] = [];
+	if (jobDetails(build).dependencyRunDate !== runDate) {
+		issues.push({ jobName: MOVIE_LIST_BUILD_JOB_NAME, code: "source_run_mismatch",
+			message: "The catalog build used a different pipeline date." });
+	}
+	if (cache) {
+		const details = jobDetails(cache);
+		const entryCount = CACHE_WARM_GENRES.reduce((count, genre) => count + genre.entries.length, 0);
+		if (details.movieListJobRunId !== build.job_run_id || !build.ended_at || cache.started_at < build.ended_at ||
+			details.selectedGenreKey !== null || cache.selected_count !== entryCount ||
+			!CACHE_WARM_GENRES.every(genre => details.selectedGenres?.includes(genre.key))) {
+			issues.push({ jobName: "cache-warm-search", code: "source_run_mismatch",
+				message: "A full search cache warm for this exact completed catalog was not verified." });
+		}
+	}
+	return issues;
+}
+
 async function getRunAfterNotificationRetry(
 	env: Env,
 	jobName: string,
 	runDate: string,
+	exactId?: string,
 ) {
-	let run = await getLatestImportJobRunForDate(env, jobName, runDate);
-
-	if (run?.ended_at && !run.notification_sent_at) {
+	let run = exactId === undefined
+		? await getLatestImportJobRunForDate(env, jobName, runDate)
+		: exactId ? await getImportJobRunById(env, exactId) : null;
+	if (run?.job_name !== jobName) return null;
+	if (run.ended_at && !run.notification_sent_at) {
 		await retryImportJobRunCompletionNotification(env, run.job_run_id);
-		run = await getLatestImportJobRunForDate(env, jobName, runDate);
+		run = await getImportJobRunById(env, run.job_run_id);
 	}
-
 	return run;
 }
 
@@ -345,7 +382,7 @@ async function reconcileActiveScheduledPipelineRuns(env: Env) {
 export async function validateWeeklyImportPipeline(
 	env: Env,
 	trigger: ImportJobTrigger,
-	options: { runDate?: string } = {},
+	options: { runDate?: string; recovery?: RecoveryRuns } = {},
 ) {
 	const startedAtMs = Date.now();
 	const startedAt = new Date(startedAtMs).toISOString();
@@ -362,31 +399,39 @@ export async function validateWeeklyImportPipeline(
 	});
 
 	try {
-		const reconciledRuns = await reconcileActiveScheduledPipelineRuns(env);
+		// A late manual check must never end unrelated work running today.
+		const recovery = options.recovery;
+		const reconciledRuns = trigger === "cron" ? await reconcileActiveScheduledPipelineRuns(env) : [];
 		const checkedJobs: Record<string, CheckedJob | null> = {};
 		const checkedJobRuns: Record<string, ImportJobRunRow | null> = {};
 		const issues: WeeklyImportValidationIssue[] = [];
 
 		for (const jobName of REQUIRED_WEEKLY_IMPORT_JOB_NAMES) {
-			const run = await getRunAfterNotificationRetry(env, jobName, runDate);
+			const exactId = jobName === MOVIE_LIST_BUILD_JOB_NAME ? recovery?.movieListRunId
+				: jobName === "cache-warm-search" ? recovery?.cacheWarmRunId : undefined;
+			const run = await getRunAfterNotificationRetry(env, jobName, runDate, exactId);
 			checkedJobRuns[jobName] = run;
 			checkedJobs[jobName] = run ? toCheckedJob(run) : null;
 			issues.push(...getWeeklyImportValidationIssues(jobName, run));
 		}
 
-		const movieListRun = await getRunAfterNotificationRetry(
-			env,
-			MOVIE_LIST_BUILD_JOB_NAME,
-			runDate,
-		);
-
+		const movieListRun = checkedJobRuns[MOVIE_LIST_BUILD_JOB_NAME];
 		if (movieListRun?.status === "complete" && movieListRun.error_count === 0) {
 			issues.push(
 				...getMovieListSourceRunIssues(movieListRun, checkedJobRuns),
+				...getCatalogChainIssues(movieListRun, checkedJobRuns["cache-warm-search"], runDate),
 			);
 
+			// Follow the parent build's child IDs across midnight. Another check
+			// on the same date cannot stand in for a missing or failed child.
+			const details = jobDetails(movieListRun);
+			const children = {
+				[MOVIE_LIST_POTENTIAL_LOAD_CHECK_JOB_NAME]: details.potentialLoadCheckJobRunId,
+				[MOVIE_GENRES_PROMOTE_JOB_NAME]: details.genrePromotion?.jobRunId,
+				[MOVIE_LIST_CURRENT_COUNT_SNAPSHOT_JOB_NAME]: details.currentCountSnapshot?.jobRunId,
+			};
 			for (const jobName of MOVIE_LIST_SUCCESS_JOB_NAMES) {
-				const run = await getRunAfterNotificationRetry(env, jobName, runDate);
+				const run = await getRunAfterNotificationRetry(env, jobName, runDate, children[jobName] ?? "");
 				checkedJobRuns[jobName] = run;
 				checkedJobs[jobName] = run ? toCheckedJob(run) : null;
 				issues.push(...getWeeklyImportValidationIssues(jobName, run));
@@ -399,6 +444,7 @@ export async function validateWeeklyImportPipeline(
 			jobRunId,
 			trigger,
 			pipelineDate: runDate,
+			recovery: options.recovery,
 			status: issues.length === 0 ? "complete" : "failed",
 			checkedJobCount: Object.keys(checkedJobs).length,
 			issueCount: issues.length,
