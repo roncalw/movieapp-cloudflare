@@ -29,6 +29,7 @@ The copy commits up to 5,000 rows per request. It resumes after the highest comm
 - **copying** means the old table is live. Repeat copy after interruptions. A mismatch may mean an earlier page changed. If it persists, stop, inspect the differing runs and rebuild only the disposable compact copy during an idle window. Never discard a retained backup to silence a mismatch.
 - **verification-interrupted** means a check has started. Confirm the checking process is gone before running `node scripts/migratePopularity.mjs clear-check --local`. This removes the temporary watchers and verification marker. Start verification again from the beginning.
 - **switched** means the compact table is live. The original is retained under `tmdb_movie_popularity_staging_original`.
+- **retired** means the compact table is live and the old table has been removed. Normal imports still keep the current and previously applied snapshots. The copy, switch and rollback commands refuse this state. For historical comparisons, restore the archived SQLite file into a separate local database and leave production unchanged.
 
 ## Recovery and acceptance
 

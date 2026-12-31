@@ -85,3 +85,15 @@ it('blocks imports and builds in progress', async () => {
 	await expect(copyPopularity(db)).rejects.toThrow('active');
 	expect(await storageState(db)).toBe('original');
 });
+
+it('recognizes a retired backup and protects the live snapshots against a repeat migration', async () => {
+	const baseline = await rows();
+	await copyPopularity(db);
+	await switchPopularity(db, 'switch');
+	await run(`DROP TABLE ${table}_original`);
+	expect(await storageState(db)).toBe('retired');
+	await expect(copyPopularity(db)).rejects.toThrow('retired');
+	await expect(switchPopularity(db, 'switch')).rejects.toThrow('retired');
+	await expect(switchPopularity(db, 'rollback')).rejects.toThrow('retired');
+	expect(await rows()).toEqual(baseline);
+});

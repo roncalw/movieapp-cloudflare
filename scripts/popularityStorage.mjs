@@ -16,6 +16,9 @@ export async function storageState(db) {
 	const packed = name => /WITHOUT\s+ROWID/i.test(definitions.get(name));
 	if (!definitions.has(live)) throw new Error('Missing live popularity table');
 	if (definitions.has(guard)) return 'verification-interrupted';
+	// Once the archive is retired, status remains available and the
+	// migration commands must never recreate or swap the live table.
+	if (packed(live) && !definitions.has(original) && !definitions.has(compact)) return 'retired';
 	if (packed(live) && definitions.has(original) && !packed(original) && !definitions.has(compact)) return 'switched';
 	if (!packed(live) && !definitions.has(original)) {
 		if (!definitions.has(compact)) return 'original';
